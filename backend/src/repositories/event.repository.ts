@@ -19,6 +19,7 @@ export interface CreateEventData {
 export interface IEventRepository {
   findByEventCode(eventCode: string): Promise<Event | null>;
   create(data: CreateEventData): Promise<Event>;
+  findUpcoming(now: Date): Promise<Event[]>;
 }
 
 /**
@@ -33,5 +34,12 @@ export class PrismaEventRepository implements IEventRepository {
 
   async create(data: CreateEventData): Promise<Event> {
     return this.db.event.create({ data });
+  }
+
+  async findUpcoming(now: Date): Promise<Event[]> {
+    return this.db.event.findMany({
+      where: { dateTime: { gt: now } },
+      orderBy: { dateTime: 'asc' },
+    });
   }
 }

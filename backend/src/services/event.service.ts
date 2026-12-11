@@ -20,4 +20,8 @@ export class EventService {
 
     return this.eventRepository.create(input);
   }
+
+  async listUpcomingEvents(): Promise<Event[]> {
+    return this.eventRepository.findUpcoming(this.clock.now());
+  }
 }
