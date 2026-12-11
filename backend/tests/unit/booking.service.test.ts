@@ -14,6 +14,7 @@ function createMockBookingRepository(): jest.Mocked<IBookingRepository> {
   return {
     bookTicketsAtomically: jest.fn(),
     findByUserIdWithEvent: jest.fn(),
+    findByIdWithEvent: jest.fn(),
     cancelAtomically: jest.fn(),
   };
 }
@@ -39,6 +40,8 @@ describe('BookingService', () => {
         totalPrice: 150,
         bookedAt: FIXED_NOW,
         status: 'CONFIRMED' as const,
+        ticketToken: 'token-uuid-1',
+        checkedInAt: null,
       };
       mockBookingRepository.bookTicketsAtomically.mockResolvedValue(expectedBooking);
 
@@ -82,7 +85,7 @@ describe('BookingService', () => {
   });
 
   describe('getUserBookings', () => {
-    it('should fetch bookings with event info for the given userId', async () => {
+    it('should fetch bookings with event info and omit ticketToken for cancelled bookings', async () => {
       const bookings = [
         {
           id: 2,
@@ -92,11 +95,32 @@ describe('BookingService', () => {
           totalPrice: 50,
           bookedAt: FIXED_NOW,
           status: 'CONFIRMED' as const,
+          ticketToken: 'token-uuid-2',
+          checkedInAt: null,
           event: {
             eventCode: 'EVT-5',
             name: 'Show',
             venue: 'Grand Hall',
+            category: 'concert',
             dateTime: new Date('2026-07-01T18:00:00.000Z'),
+          },
+        },
+        {
+          id: 3,
+          userId: 10,
+          eventId: 6,
+          tickets: 2,
+          totalPrice: 80,
+          bookedAt: FIXED_NOW,
+          status: 'CANCELLED' as const,
+          ticketToken: 'token-uuid-3',
+          checkedInAt: null,
+          event: {
+            eventCode: 'EVT-6',
+            name: 'Cancelled Show',
+            venue: 'Hall B',
+            category: 'theatre',
+            dateTime: new Date('2026-07-02T18:00:00.000Z'),
           },
         },
       ];
@@ -105,12 +129,50 @@ describe('BookingService', () => {
       const result = await bookingService.getUserBookings(10);
 
       expect(mockBookingRepository.findByUserIdWithEvent).toHaveBeenCalledWith(10);
-      expect(result).toEqual(bookings);
+      expect(result[0].ticketToken).toBe('token-uuid-2');
+      expect(result[1].ticketToken).toBeNull();
+    });
+  });
+
+  describe('getBookingById', () => {
+    it('should return booking for owner and throw NotFoundError or ForbiddenError otherwise', async () => {
+      const booking = {
+        id: 4,
+        userId: 10,
+        eventId: 5,
+        tickets: 2,
+        totalPrice: 100,
+        bookedAt: FIXED_NOW,
+        status: 'CONFIRMED' as const,
+        ticketToken: 'token-uuid-4',
+        checkedInAt: null,
+        event: {
+          eventCode: 'EVT-5',
+          name: 'Show',
+          venue: 'Grand Hall',
+          category: 'concert',
+          dateTime: new Date('2026-07-01T18:00:00.000Z'),
+        },
+      };
+
+      mockBookingRepository.findByIdWithEvent.mockResolvedValueOnce(null);
+      await expect(bookingService.getBookingById({ userId: 10, bookingId: 99 })).rejects.toThrow(
+        NotFoundError,
+      );
+
+      mockBookingRepository.findByIdWithEvent.mockResolvedValueOnce(booking);
+      await expect(bookingService.getBookingById({ userId: 999, bookingId: 4 })).rejects.toThrow(
+        ForbiddenError,
+      );
+
+      mockBookingRepository.findByIdWithEvent.mockResolvedValueOnce(booking);
+      const found = await bookingService.getBookingById({ userId: 10, bookingId: 4 });
+      expect(found.ticketToken).toBe('token-uuid-4');
     });
   });
 
   describe('cancelBooking', () => {
-    it('should cancel booking atomically using clock.now() and return CANCELLED booking', async () => {
+    it('should cancel booking atomically using clock.now() and hide ticketToken', async () => {
       const cancelledBooking = {
         id: 4,
         userId: 10,
@@ -119,6 +181,8 @@ describe('BookingService', () => {
         totalPrice: 100,
         bookedAt: FIXED_NOW,
         status: 'CANCELLED' as const,
+        ticketToken: 'token-uuid-4',
+        checkedInAt: null,
       };
       mockBookingRepository.cancelAtomically.mockResolvedValue(cancelledBooking);
 
@@ -129,7 +193,8 @@ describe('BookingService', () => {
         bookingId: 4,
         now: FIXED_NOW,
       });
-      expect(result).toEqual(cancelledBooking);
+      expect(result.status).toBe('CANCELLED');
+      expect(result.ticketToken).toBeNull();
     });
 
     it('should propagate ForbiddenError, NotFoundError, BadRequestError, and ConflictError', async () => {

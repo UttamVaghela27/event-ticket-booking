@@ -1,3 +1,4 @@
+import { randomUUID } from 'crypto';
 import { Booking, Prisma, PrismaClient } from '@prisma/client';
 import {
   BadRequestError,
@@ -24,6 +25,7 @@ export interface BookingEventSummary {
   eventCode: string;
   name: string;
   venue: string;
+  category: string;
   dateTime: Date;
 }
 
@@ -31,12 +33,21 @@ export type BookingWithEvent = Booking & {
   event: BookingEventSummary;
 };
 
+const BOOKING_EVENT_SELECT = {
+  eventCode: true,
+  name: true,
+  venue: true,
+  category: true,
+  dateTime: true,
+} as const;
+
 /**
  * Persistence abstraction for bookings and atomic ticket transactions.
  */
 export interface IBookingRepository {
   bookTicketsAtomically(params: BookTicketsParams): Promise<Booking>;
   findByUserIdWithEvent(userId: number): Promise<BookingWithEvent[]>;
+  findByIdWithEvent(bookingId: number): Promise<BookingWithEvent | null>;
   cancelAtomically(params: CancelBookingParams): Promise<Booking>;
 }
 
@@ -76,6 +87,7 @@ export class PrismaBookingRepository implements IBookingRepository {
           totalPrice: this.calculateTotalPrice(event.ticketPrice, tickets),
           bookedAt: now,
           status: 'CONFIRMED',
+          ticketToken: randomUUID(),
         },
       });
     });
@@ -87,12 +99,18 @@ export class PrismaBookingRepository implements IBookingRepository {
       orderBy: [{ bookedAt: 'desc' }, { id: 'desc' }],
       include: {
         event: {
-          select: {
-            eventCode: true,
-            name: true,
-            venue: true,
-            dateTime: true,
-          },
+          select: BOOKING_EVENT_SELECT,
+        },
+      },
+    });
+  }
+
+  async findByIdWithEvent(bookingId: number): Promise<BookingWithEvent | null> {
+    return this.db.booking.findUnique({
+      where: { id: bookingId },
+      include: {
+        event: {
+          select: BOOKING_EVENT_SELECT,
         },
       },
     });
@@ -134,21 +152,6 @@ export class PrismaBookingRepository implements IBookingRepository {
     });
   }
 
-  private async throwCancelFailureReason(
-    tx: Prisma.TransactionClient,
-    bookingId: number,
-    userId: number,
-  ): Promise<never> {
-    const existing = await tx.booking.findUnique({ where: { id: bookingId } });
-    if (!existing) {
-      throw new NotFoundError(`Booking with id ${bookingId} not found`);
-    }
-    if (existing.userId !== userId) {
-      throw new ForbiddenError('You can only cancel your own bookings');
-    }
-    throw new ConflictError('booking already cancelled');
-  }
-
   private async ensureUserExists(tx: Prisma.TransactionClient, userId: number): Promise<void> {
     const user = await tx.user.findUnique({ where: { id: userId } });
     if (!user) {
@@ -169,6 +172,21 @@ export class PrismaBookingRepository implements IBookingRepository {
       throw new BadRequestError('Cannot book tickets for a past or already started event');
     }
     throw new ConflictError('Not enough seats available');
+  }
+
+  private async throwCancelFailureReason(
+    tx: Prisma.TransactionClient,
+    bookingId: number,
+    userId: number,
+  ): Promise<never> {
+    const existing = await tx.booking.findUnique({ where: { id: bookingId } });
+    if (!existing) {
+      throw new NotFoundError(`Booking with id ${bookingId} not found`);
+    }
+    if (existing.userId !== userId) {
+      throw new ForbiddenError('You can only cancel your own bookings');
+    }
+    throw new ConflictError('booking already cancelled');
   }
 
   private calculateTotalPrice(ticketPrice: number, tickets: number): number {
