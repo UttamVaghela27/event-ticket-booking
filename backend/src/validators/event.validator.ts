@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { EVENT_CATEGORIES } from '../repositories/event.repository';
+import { positiveIntIdParamSchema } from './common.validator';
 
 export const nonEmptyTrimmedString = (fieldName: string) =>
   z.string({ required_error: `${fieldName} is required` }).trim().min(1, `${fieldName} is required`);
@@ -87,13 +88,7 @@ export type SearchEventsQuery = z.infer<typeof searchEventsQuerySchema>;
 /**
  * Validation schema for route :id parameter.
  */
-export const eventIdParamSchema = z.object({
-  id: z
-    .string()
-    .regex(/^\d+$/, 'Event id must be a positive integer')
-    .transform(Number)
-    .refine((n) => n > 0, 'Event id must be a positive integer'),
-});
+export const eventIdParamSchema = positiveIntIdParamSchema('Event');
 
 /**
  * Validation schema for updating event details (PUT /api/events/:id).

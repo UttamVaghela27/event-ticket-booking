@@ -113,14 +113,7 @@ export class PrismaBookingRepository implements IBookingRepository {
       });
 
       if (updated.count === 0) {
-        const existing = await tx.booking.findUnique({ where: { id: bookingId } });
-        if (!existing) {
-          throw new NotFoundError(`Booking with id ${bookingId} not found`);
-        }
-        if (existing.userId !== userId) {
-          throw new ForbiddenError('You can only cancel your own bookings');
-        }
-        throw new ConflictError('booking already cancelled');
+        await this.throwCancelFailureReason(tx, bookingId, userId);
       }
 
       const booking = await tx.booking.findUniqueOrThrow({
@@ -139,6 +132,21 @@ export class PrismaBookingRepository implements IBookingRepository {
 
       return tx.booking.findUniqueOrThrow({ where: { id: bookingId } });
     });
+  }
+
+  private async throwCancelFailureReason(
+    tx: Prisma.TransactionClient,
+    bookingId: number,
+    userId: number,
+  ): Promise<never> {
+    const existing = await tx.booking.findUnique({ where: { id: bookingId } });
+    if (!existing) {
+      throw new NotFoundError(`Booking with id ${bookingId} not found`);
+    }
+    if (existing.userId !== userId) {
+      throw new ForbiddenError('You can only cancel your own bookings');
+    }
+    throw new ConflictError('booking already cancelled');
   }
 
   private async ensureUserExists(tx: Prisma.TransactionClient, userId: number): Promise<void> {
