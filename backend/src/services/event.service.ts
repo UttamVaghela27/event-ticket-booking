@@ -72,6 +72,14 @@ export class EventService {
     return this.eventRepository.update(id, input);
   }
 
+  /**
+   * Deletes an event after verifying it exists.
+   */
+  async deleteEvent(id: number): Promise<void> {
+    await this.ensureEventExists(id);
+    await this.eventRepository.delete(id);
+  }
+
   private async ensureEventExists(id: number): Promise<Event> {
     const existing = await this.eventRepository.findById(id);
     if (!existing) {

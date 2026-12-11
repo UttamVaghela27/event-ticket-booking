@@ -67,6 +67,15 @@ export class EventController {
     res.status(200).json(updated);
   };
 
+  /**
+   * Handles DELETE /api/events/:id (ADMIN only).
+   */
+  remove = async (req: Request, res: Response): Promise<void> => {
+    const id = this.parseEventId(req.params);
+    await this.eventService.deleteEvent(id);
+    res.status(204).send();
+  };
+
   private parseEventId(params: Request['params']): number {
     return eventIdParamSchema.parse(params).id;
   }
