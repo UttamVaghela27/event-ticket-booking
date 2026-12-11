@@ -1,4 +1,4 @@
-import { ConflictError } from '../../src/errors/AppError';
+import { ConflictError, NotFoundError } from '../../src/errors/AppError';
 import { IEventRepository } from '../../src/repositories/event.repository';
 import { EventService } from '../../src/services/event.service';
 import { IClock } from '../../src/utils/clock';
@@ -7,10 +7,12 @@ const FIXED_NOW = new Date('2026-06-01T12:00:00.000Z');
 
 function createMockEventRepository(): jest.Mocked<IEventRepository> {
   return {
+    findById: jest.fn(),
     findByEventCode: jest.fn(),
     create: jest.fn(),
     findUpcoming: jest.fn(),
     search: jest.fn(),
+    update: jest.fn(),
   };
 }
 
@@ -102,6 +104,62 @@ describe('EventService', () => {
         category: 'concert',
         upcomingAfter: undefined,
       });
+    });
+  });
+
+  describe('updateEvent', () => {
+    const existingEvent = {
+      id: 10,
+      eventCode: 'EVT-010',
+      name: 'Original Name',
+      venue: 'Original Venue',
+      category: 'concert',
+      dateTime: new Date('2026-07-01T18:00:00.000Z'),
+      ticketPrice: 50,
+      seatsAvailable: 100,
+    };
+
+    it('should throw NotFoundError when event does not exist', async () => {
+      mockEventRepository.findById.mockResolvedValue(null);
+
+      await expect(eventService.updateEvent(999, { name: 'Updated' })).rejects.toThrow(
+        NotFoundError,
+      );
+      expect(mockEventRepository.update).not.toHaveBeenCalled();
+    });
+
+    it('should throw ConflictError when updating eventCode to one used by another event', async () => {
+      mockEventRepository.findById.mockResolvedValue(existingEvent);
+      mockEventRepository.findByEventCode.mockResolvedValue({
+        ...existingEvent,
+        id: 11,
+        eventCode: 'EVT-011',
+      });
+
+      await expect(
+        eventService.updateEvent(10, { eventCode: 'EVT-011' }),
+      ).rejects.toThrow(ConflictError);
+      expect(mockEventRepository.update).not.toHaveBeenCalled();
+    });
+
+    it('should update event and allow keeping its own eventCode', async () => {
+      mockEventRepository.findById.mockResolvedValue(existingEvent);
+      mockEventRepository.findByEventCode.mockResolvedValue(existingEvent);
+      const updated = { ...existingEvent, name: 'Updated Name', ticketPrice: 65 };
+      mockEventRepository.update.mockResolvedValue(updated);
+
+      const result = await eventService.updateEvent(10, {
+        eventCode: 'EVT-010',
+        name: 'Updated Name',
+        ticketPrice: 65,
+      });
+
+      expect(mockEventRepository.update).toHaveBeenCalledWith(10, {
+        eventCode: 'EVT-010',
+        name: 'Updated Name',
+        ticketPrice: 65,
+      });
+      expect(result).toEqual(updated);
     });
   });
 });
