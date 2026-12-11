@@ -1,11 +1,16 @@
-import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
 import { Role, User } from '@prisma/client';
 import { env } from '../config/env';
 import { ConflictError, UnauthorizedError } from '../errors/AppError';
 import { IUserRepository } from '../repositories/user.repository';
+import {
+  hashPassword,
+  PublicUser,
+  toPublicUser,
+  verifyPassword,
+} from '../utils/auth.utils';
 
-const SALT_ROUNDS = 10;
+export type { PublicUser };
 
 export interface RegisterInput {
   name: string;
@@ -16,13 +21,6 @@ export interface RegisterInput {
 export interface LoginInput {
   email: string;
   password: string;
-}
-
-export interface PublicUser {
-  id: number;
-  name: string;
-  email: string;
-  role: Role;
 }
 
 export interface AuthTokenPayload {
@@ -64,7 +62,7 @@ export class AuthService {
       throw new ConflictError('Email is already registered');
     }
 
-    const passwordHash = await bcrypt.hash(input.password, SALT_ROUNDS);
+    const passwordHash = await hashPassword(input.password);
     const created = await this.userRepository.create({
       name: input.name,
       email: input.email,
@@ -72,13 +70,13 @@ export class AuthService {
       role: 'USER',
     });
 
-    return this.toPublicUser(created);
+    return toPublicUser(created);
   }
 
   async login(input: LoginInput): Promise<LoginResult> {
     const user = await this.userRepository.findByEmail(input.email);
     const isPasswordValid = user
-      ? await bcrypt.compare(input.password, user.passwordHash)
+      ? await verifyPassword(input.password, user.passwordHash)
       : false;
 
     if (!user || !isPasswordValid) {
@@ -87,7 +85,7 @@ export class AuthService {
 
     return {
       token: this.signToken(user),
-      user: this.toPublicUser(user),
+      user: toPublicUser(user),
     };
   }
 
@@ -101,17 +99,5 @@ export class AuthService {
     return jwt.sign(payload, this.tokenConfig.secret, {
       expiresIn: this.tokenConfig.expiresIn,
     });
-  }
-
-  /**
-   * Strips sensitive persistence fields (such as passwordHash) before returning user data.
-   */
-  private toPublicUser(user: User): PublicUser {
-    return {
-      id: user.id,
-      name: user.name,
-      email: user.email,
-      role: user.role,
-    };
   }
 }

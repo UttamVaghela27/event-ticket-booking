@@ -1,15 +1,15 @@
-import bcrypt from 'bcrypt';
 import dotenv from 'dotenv';
 import { z } from 'zod';
 import { prisma } from '../config/prisma';
 import { ConflictError } from '../errors/AppError';
 import { IUserRepository, PrismaUserRepository } from '../repositories/user.repository';
-import { PublicUser } from '../services/auth.service';
-
-const SALT_ROUNDS = 10;
+import { hashPassword, PublicUser, toPublicUser } from '../utils/auth.utils';
 
 const adminEnvSchema = z.object({
-  ADMIN_NAME: z.string({ required_error: 'ADMIN_NAME is required' }).trim().min(1, 'ADMIN_NAME is required'),
+  ADMIN_NAME: z
+    .string({ required_error: 'ADMIN_NAME is required' })
+    .trim()
+    .min(1, 'ADMIN_NAME is required'),
   ADMIN_EMAIL: z
     .string({ required_error: 'ADMIN_EMAIL is required' })
     .trim()
@@ -39,15 +39,10 @@ export async function seedAdmin(
       throw new ConflictError('A non-admin user already exists with this ADMIN_EMAIL');
     }
 
-    return {
-      id: existing.id,
-      name: existing.name,
-      email: existing.email,
-      role: existing.role,
-    };
+    return toPublicUser(existing);
   }
 
-  const passwordHash = await bcrypt.hash(ADMIN_PASSWORD, SALT_ROUNDS);
+  const passwordHash = await hashPassword(ADMIN_PASSWORD);
   const created = await userRepository.create({
     name: ADMIN_NAME,
     email: ADMIN_EMAIL,
@@ -55,12 +50,7 @@ export async function seedAdmin(
     role: 'ADMIN',
   });
 
-  return {
-    id: created.id,
-    name: created.name,
-    email: created.email,
-    role: created.role,
-  };
+  return toPublicUser(created);
 }
 
 if (require.main === module) {
