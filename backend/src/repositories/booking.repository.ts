@@ -1,5 +1,10 @@
 import { Booking, Prisma, PrismaClient } from '@prisma/client';
-import { BadRequestError, ConflictError, NotFoundError } from '../errors/AppError';
+import {
+  BadRequestError,
+  ConflictError,
+  NotFoundError,
+  UnauthorizedError,
+} from '../errors/AppError';
 
 export interface BookTicketsParams {
   userId: number;
@@ -38,6 +43,11 @@ export class PrismaBookingRepository implements IBookingRepository {
 
       if (updated.count === 0) {
         await this.throwBookingFailureReason(tx, eventId, now);
+      }
+
+      const user = await tx.user.findUnique({ where: { id: userId } });
+      if (!user) {
+        throw new UnauthorizedError('Authenticated user no longer exists');
       }
 
       const event = await tx.event.findUniqueOrThrow({ where: { id: eventId } });
