@@ -2,6 +2,8 @@ import { FormEvent, useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { Lock, Mail, User } from 'lucide-react';
 import { getApiErrorMessage } from '../api/client';
+import { AuthCardLayout } from '../components/auth/AuthCardLayout';
+import { AuthField } from '../components/auth/AuthField';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { AuthFormErrors, validateRegisterForm } from '../utils/authValidation';
@@ -45,122 +47,12 @@ export function RegisterPage() {
   }
 
   return (
-    <main className="flex min-h-[calc(100vh-4rem)] items-center justify-center px-4 py-12">
-      <section className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
-        <div className="mb-6 text-center">
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">Create your account</h1>
-          <p className="mt-1.5 text-sm text-slate-600">
-            Join EventPass to discover and book live events.
-          </p>
-        </div>
-
-        {apiError && (
-          <div
-            role="alert"
-            className="mb-5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-800"
-          >
-            {apiError}
-          </div>
-        )}
-
-        <form onSubmit={handleSubmit} noValidate className="space-y-4">
-          <div>
-            <label htmlFor="register-name" className="block text-sm font-medium text-slate-700">
-              Full name
-            </label>
-            <div className="relative mt-1.5">
-              <User
-                className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400"
-                aria-hidden="true"
-              />
-              <input
-                id="register-name"
-                name="name"
-                type="text"
-                autoComplete="name"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                aria-invalid={Boolean(fieldErrors.name)}
-                aria-describedby={fieldErrors.name ? 'register-name-error' : undefined}
-                placeholder="Jane Doe"
-                className="w-full rounded-xl border border-slate-300 py-2.5 pr-3 pl-10 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
-              />
-            </div>
-            {fieldErrors.name && (
-              <p id="register-name-error" className="mt-1.5 text-xs font-medium text-rose-600">
-                {fieldErrors.name}
-              </p>
-            )}
-          </div>
-
-          <div>
-            <label htmlFor="register-email" className="block text-sm font-medium text-slate-700">
-              Email address
-            </label>
-            <div className="relative mt-1.5">
-              <Mail
-                className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400"
-                aria-hidden="true"
-              />
-              <input
-                id="register-email"
-                name="email"
-                type="email"
-                autoComplete="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                aria-invalid={Boolean(fieldErrors.email)}
-                aria-describedby={fieldErrors.email ? 'register-email-error' : undefined}
-                placeholder="you@example.com"
-                className="w-full rounded-xl border border-slate-300 py-2.5 pr-3 pl-10 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
-              />
-            </div>
-            {fieldErrors.email && (
-              <p id="register-email-error" className="mt-1.5 text-xs font-medium text-rose-600">
-                {fieldErrors.email}
-              </p>
-            )}
-          </div>
-
-          <div>
-            <label htmlFor="register-password" className="block text-sm font-medium text-slate-700">
-              Password
-            </label>
-            <div className="relative mt-1.5">
-              <Lock
-                className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400"
-                aria-hidden="true"
-              />
-              <input
-                id="register-password"
-                name="password"
-                type="password"
-                autoComplete="new-password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                aria-invalid={Boolean(fieldErrors.password)}
-                aria-describedby={fieldErrors.password ? 'register-password-error' : undefined}
-                placeholder="At least 8 characters"
-                className="w-full rounded-xl border border-slate-300 py-2.5 pr-3 pl-10 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
-              />
-            </div>
-            {fieldErrors.password && (
-              <p id="register-password-error" className="mt-1.5 text-xs font-medium text-rose-600">
-                {fieldErrors.password}
-              </p>
-            )}
-          </div>
-
-          <button
-            type="submit"
-            disabled={isSubmitting}
-            className="w-full rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            {isSubmitting ? 'Creating account...' : 'Create account'}
-          </button>
-        </form>
-
-        <p className="mt-6 text-center text-sm text-slate-600">
+    <AuthCardLayout
+      title="Create your account"
+      subtitle="Join EventPass to discover and book live events."
+      apiError={apiError}
+      footer={
+        <>
           Already have an account?{' '}
           <Link
             to="/login"
@@ -168,8 +60,57 @@ export function RegisterPage() {
           >
             Sign in
           </Link>
-        </p>
-      </section>
-    </main>
+        </>
+      }
+    >
+      <form onSubmit={handleSubmit} noValidate className="space-y-4">
+        <AuthField
+          id="register-name"
+          name="name"
+          label="Full name"
+          type="text"
+          autoComplete="name"
+          placeholder="Jane Doe"
+          value={name}
+          error={fieldErrors.name}
+          icon={User}
+          onChange={setName}
+        />
+
+        <AuthField
+          id="register-email"
+          name="email"
+          label="Email address"
+          type="email"
+          autoComplete="email"
+          placeholder="you@example.com"
+          value={email}
+          error={fieldErrors.email}
+          icon={Mail}
+          onChange={setEmail}
+        />
+
+        <AuthField
+          id="register-password"
+          name="password"
+          label="Password"
+          type="password"
+          autoComplete="new-password"
+          placeholder="At least 8 characters"
+          value={password}
+          error={fieldErrors.password}
+          icon={Lock}
+          onChange={setPassword}
+        />
+
+        <button
+          type="submit"
+          disabled={isSubmitting}
+          className="w-full rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
+        >
+          {isSubmitting ? 'Creating account...' : 'Create account'}
+        </button>
+      </form>
+    </AuthCardLayout>
   );
 }
