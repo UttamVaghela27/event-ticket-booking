@@ -1,9 +1,11 @@
 import express, { Express } from 'express';
 import { prisma } from './config/prisma';
 import { AuthController } from './controllers/auth.controller';
+import { BookingController } from './controllers/booking.controller';
 import { EventController } from './controllers/event.controller';
 import { HealthController } from './controllers/health.controller';
 import { errorHandler } from './middlewares/error.middleware';
+import { PrismaBookingRepository } from './repositories/booking.repository';
 import { PrismaEventRepository } from './repositories/event.repository';
 import { PrismaHealthRepository } from './repositories/health.repository';
 import { PrismaUserRepository } from './repositories/user.repository';
@@ -11,6 +13,7 @@ import { createAuthRouter } from './routes/auth.routes';
 import { createEventRouter } from './routes/event.routes';
 import { createHealthRouter } from './routes/health.routes';
 import { AuthService } from './services/auth.service';
+import { BookingService } from './services/booking.service';
 import { EventService } from './services/event.service';
 import { HealthService } from './services/health.service';
 import { IClock, SystemClock } from './utils/clock';
@@ -42,9 +45,13 @@ export function createApp(options: AppOptions = {}): Express {
   const eventService = new EventService(eventRepository, clock);
   const eventController = new EventController(eventService);
 
+  const bookingRepository = new PrismaBookingRepository(prisma);
+  const bookingService = new BookingService(bookingRepository, clock);
+  const bookingController = new BookingController(bookingService);
+
   app.use('/health', createHealthRouter(healthController));
   app.use('/api/auth', createAuthRouter(authController));
-  app.use('/api/events', createEventRouter(eventController));
+  app.use('/api/events', createEventRouter(eventController, bookingController));
 
   app.use(errorHandler);
 

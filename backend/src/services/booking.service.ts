@@ -1,0 +1,29 @@
+import { Booking } from '@prisma/client';
+import { IBookingRepository } from '../repositories/booking.repository';
+import { IClock, SystemClock } from '../utils/clock';
+
+export interface BookTicketsInput {
+  userId: number;
+  eventId: number;
+  tickets: number;
+}
+
+/**
+ * Business logic for ticket bookings and cancellations.
+ */
+export class BookingService {
+  constructor(
+    private readonly bookingRepository: IBookingRepository,
+    private readonly clock: IClock = new SystemClock(),
+  ) {}
+
+  /**
+   * Atomically books tickets for an upcoming event using the current clock time.
+   */
+  async bookTickets(input: BookTicketsInput): Promise<Booking> {
+    return this.bookingRepository.bookTicketsAtomically({
+      ...input,
+      now: this.clock.now(),
+    });
+  }
+}

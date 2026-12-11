@@ -13,6 +13,15 @@ export class AppError extends Error {
 }
 
 /**
+ * Error thrown when request inputs violate business or validation rules (HTTP 400).
+ */
+export class BadRequestError extends AppError {
+  constructor(message = 'Bad request') {
+    super(message, 400);
+  }
+}
+
+/**
  * Error thrown when authentication is missing or invalid (HTTP 401).
  */
 export class UnauthorizedError extends AppError {
