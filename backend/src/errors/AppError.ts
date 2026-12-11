@@ -13,6 +13,24 @@ export class AppError extends Error {
 }
 
 /**
+ * Error thrown when a request is malformed or fails validation (HTTP 400).
+ */
+export class BadRequestError extends AppError {
+  constructor(message = 'Bad request') {
+    super(message, 400);
+  }
+}
+
+/**
+ * Error thrown when a caller is authenticated/public but lacks permission (HTTP 403).
+ */
+export class ForbiddenError extends AppError {
+  constructor(message = 'Forbidden') {
+    super(message, 403);
+  }
+}
+
+/**
  * Error thrown when a resource conflicts with existing state (HTTP 409).
  */
 export class ConflictError extends AppError {
