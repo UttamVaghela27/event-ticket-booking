@@ -13,6 +13,7 @@ function createMockEventRepository(): jest.Mocked<IEventRepository> {
     findUpcoming: jest.fn(),
     search: jest.fn(),
     update: jest.fn(),
+    delete: jest.fn(),
   };
 }
 
@@ -160,6 +161,33 @@ describe('EventService', () => {
         ticketPrice: 65,
       });
       expect(result).toEqual(updated);
+    });
+  });
+
+  describe('deleteEvent', () => {
+    it('should throw NotFoundError when deleting an unknown event', async () => {
+      mockEventRepository.findById.mockResolvedValue(null);
+
+      await expect(eventService.deleteEvent(999)).rejects.toThrow(NotFoundError);
+      expect(mockEventRepository.delete).not.toHaveBeenCalled();
+    });
+
+    it('should delete event when it exists', async () => {
+      mockEventRepository.findById.mockResolvedValue({
+        id: 5,
+        eventCode: 'EVT-5',
+        name: 'Show',
+        venue: 'Hall',
+        category: 'theatre',
+        dateTime: new Date('2026-07-01T18:00:00.000Z'),
+        ticketPrice: 40,
+        seatsAvailable: 60,
+      });
+      mockEventRepository.delete.mockResolvedValue(undefined);
+
+      await eventService.deleteEvent(5);
+
+      expect(mockEventRepository.delete).toHaveBeenCalledWith(5);
     });
   });
 });
