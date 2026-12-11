@@ -47,17 +47,7 @@ Git workflow (very important):
   1. RED: failing tests only. Run npm test and confirm they fail.
   2. GREEN: minimal implementation. Run npm test and confirm all pass.
   3. REFACTOR: cleanup, tests still pass.
-- Commit message format (conventional commits), with this exact trailer
-  after a blank line:
-
-  test(auth): add failing tests for login endpoint (RED)
-
-  Co-authored-by: Antigravity <AI@users.noreply.github.com>
 
 - Never combine RED and GREEN in one commit. Never commit failing tests
   together with implementation. Do NOT run git push.
 - Do not touch .env, \*.db or any secret in commits.
-
-At the end: run npm test and npm run test:coverage, and give me a
-summary of the commits made (git log --oneline) and the coverage result.
-Do not start events or bookings.
