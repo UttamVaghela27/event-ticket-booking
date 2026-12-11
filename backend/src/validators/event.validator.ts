@@ -37,3 +37,47 @@ export const createEventSchema = z.object({
 });
 
 export type CreateEventBody = z.infer<typeof createEventSchema>;
+
+const optionalIsoDateOrDateTimeQuery = z
+  .string()
+  .datetime({ offset: true, local: true, message: 'Must be a valid ISO date or datetime' })
+  .or(z.string().date('Must be a valid ISO date or datetime'))
+  .optional();
+
+const optionalNonNegativeNumberQuery = z
+  .string()
+  .refine((val) => val.trim() !== '' && Number.isFinite(Number(val)) && Number(val) >= 0, {
+    message: 'Price filter must be a non-negative number',
+  })
+  .transform(Number)
+  .optional();
+
+/**
+ * Validation schema for GET /api/events/search query parameters.
+ */
+export const searchEventsQuerySchema = z
+  .object({
+    name: z.string().trim().min(1, 'name cannot be empty').optional(),
+    venue: z.string().trim().min(1, 'venue cannot be empty').optional(),
+    category: eventCategorySchema.optional(),
+    dateFrom: optionalIsoDateOrDateTimeQuery,
+    dateTo: optionalIsoDateOrDateTimeQuery,
+    minPrice: optionalNonNegativeNumberQuery,
+    maxPrice: optionalNonNegativeNumberQuery,
+  })
+  .superRefine((data, ctx) => {
+    if (data.minPrice !== undefined && data.maxPrice !== undefined && data.minPrice > data.maxPrice) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'minPrice cannot be greater than maxPrice',
+        path: ['minPrice'],
+      });
+    }
+    if (data.dateFrom && data.dateTo && new Date(data.dateFrom) > new Date(data.dateTo)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'dateFrom cannot be after dateTo',
+        path: ['dateFrom'],
+      });
+    }
+  });

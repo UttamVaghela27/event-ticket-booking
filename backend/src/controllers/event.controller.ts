@@ -1,6 +1,6 @@
 import { Request, Response } from 'express';
 import { EventService } from '../services/event.service';
-import { createEventSchema } from '../validators/event.validator';
+import { createEventSchema, searchEventsQuerySchema } from '../validators/event.validator';
 
 /**
  * HTTP controller for event endpoints.
@@ -26,6 +26,24 @@ export class EventController {
    */
   listUpcoming = async (_req: Request, res: Response): Promise<void> => {
     const events = await this.eventService.listUpcomingEvents();
+    res.status(200).json(events);
+  };
+
+  /**
+   * Handles GET /api/events/search for authenticated users.
+   */
+  search = async (req: Request, res: Response): Promise<void> => {
+    const query = searchEventsQuerySchema.parse(req.query);
+    const events = await this.eventService.searchEvents({
+      name: query.name,
+      venue: query.venue,
+      category: query.category,
+      dateFrom: query.dateFrom ? new Date(query.dateFrom) : undefined,
+      dateTo: query.dateTo ? new Date(query.dateTo) : undefined,
+      minPrice: query.minPrice,
+      maxPrice: query.maxPrice,
+    });
+
     res.status(200).json(events);
   };
 }

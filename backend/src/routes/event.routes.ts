@@ -10,6 +10,8 @@ export function createEventRouter(eventController: EventController): Router {
 
   router.use(authenticate);
   router.get('/', eventController.listUpcoming);
+  // Registered before any /:id route so "search" is never treated as an id parameter.
+  router.get('/search', eventController.search);
   router.post('/', requireAdmin, eventController.create);
 
   return router;

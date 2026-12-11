@@ -1,7 +1,21 @@
 import { Event } from '@prisma/client';
 import { ConflictError } from '../errors/AppError';
-import { CreateEventData, IEventRepository } from '../repositories/event.repository';
+import {
+  CreateEventData,
+  EventCategory,
+  IEventRepository,
+} from '../repositories/event.repository';
 import { IClock, SystemClock } from '../utils/clock';
+
+export interface SearchEventsInput {
+  name?: string;
+  venue?: string;
+  category?: EventCategory;
+  dateFrom?: Date;
+  dateTo?: Date;
+  minPrice?: number;
+  maxPrice?: number;
+}
 
 /**
  * Business logic for event management and queries.
@@ -29,5 +43,15 @@ export class EventService {
    */
   async listUpcomingEvents(): Promise<Event[]> {
     return this.eventRepository.findUpcoming(this.clock.now());
+  }
+
+  /**
+   * Searches events by optional filters; restricts to upcoming events unless dateFrom is provided.
+   */
+  async searchEvents(input: SearchEventsInput): Promise<Event[]> {
+    return this.eventRepository.search({
+      ...input,
+      upcomingAfter: input.dateFrom ? undefined : this.clock.now(),
+    });
   }
 }
