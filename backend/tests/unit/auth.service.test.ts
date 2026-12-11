@@ -1,7 +1,8 @@
 import bcrypt from 'bcrypt';
+import jwt from 'jsonwebtoken';
 import { AuthService } from '../../src/services/auth.service';
 import { IUserRepository } from '../../src/repositories/user.repository';
-import { ConflictError } from '../../src/errors/AppError';
+import { ConflictError, UnauthorizedError } from '../../src/errors/AppError';
 
 describe('AuthService - register', () => {
   let mockUserRepository: jest.Mocked<IUserRepository>;
@@ -66,5 +67,78 @@ describe('AuthService - register', () => {
     ).rejects.toThrow(ConflictError);
 
     expect(mockUserRepository.create).not.toHaveBeenCalled();
+  });
+});
+
+describe('AuthService - login', () => {
+  let mockUserRepository: jest.Mocked<IUserRepository>;
+  let authService: AuthService;
+
+  beforeEach(() => {
+    mockUserRepository = {
+      findByEmail: jest.fn(),
+      create: jest.fn(),
+    };
+    authService = new AuthService(mockUserRepository);
+  });
+
+  it('should return a 1-day JWT and public user when credentials are valid', async () => {
+    const passwordHash = await bcrypt.hash('Password123!', 10);
+    mockUserRepository.findByEmail.mockResolvedValue({
+      id: 7,
+      name: 'Alice',
+      email: 'alice@example.com',
+      passwordHash,
+      role: 'USER',
+    });
+
+    const result = await authService.login({
+      email: 'alice@example.com',
+      password: 'Password123!',
+    });
+
+    expect(result.user).toEqual({
+      id: 7,
+      name: 'Alice',
+      email: 'alice@example.com',
+      role: 'USER',
+    });
+    expect(result.user).not.toHaveProperty('passwordHash');
+    expect(typeof result.token).toBe('string');
+
+    const decoded = jwt.verify(result.token, process.env.JWT_SECRET!) as jwt.JwtPayload;
+    expect(decoded.userId).toBe(7);
+    expect(decoded.email).toBe('alice@example.com');
+    expect(decoded.role).toBe('USER');
+    expect(decoded.exp! - decoded.iat!).toBe(86400);
+  });
+
+  it('should throw UnauthorizedError with generic message when user is not found', async () => {
+    mockUserRepository.findByEmail.mockResolvedValue(null);
+
+    await expect(
+      authService.login({
+        email: 'missing@example.com',
+        password: 'Password123!',
+      }),
+    ).rejects.toThrow(new UnauthorizedError('Invalid credentials'));
+  });
+
+  it('should throw UnauthorizedError with generic message when password does not match', async () => {
+    const passwordHash = await bcrypt.hash('Password123!', 10);
+    mockUserRepository.findByEmail.mockResolvedValue({
+      id: 7,
+      name: 'Alice',
+      email: 'alice@example.com',
+      passwordHash,
+      role: 'USER',
+    });
+
+    await expect(
+      authService.login({
+        email: 'alice@example.com',
+        password: 'WrongPassword!',
+      }),
+    ).rejects.toThrow(new UnauthorizedError('Invalid credentials'));
   });
 });
