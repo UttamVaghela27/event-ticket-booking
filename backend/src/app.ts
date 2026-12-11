@@ -4,19 +4,23 @@ import { AuthController } from './controllers/auth.controller';
 import { BookingController } from './controllers/booking.controller';
 import { EventController } from './controllers/event.controller';
 import { HealthController } from './controllers/health.controller';
+import { TicketController } from './controllers/ticket.controller';
 import { errorHandler } from './middlewares/error.middleware';
 import { PrismaBookingRepository } from './repositories/booking.repository';
 import { PrismaEventRepository } from './repositories/event.repository';
 import { PrismaHealthRepository } from './repositories/health.repository';
+import { PrismaTicketRepository } from './repositories/ticket.repository';
 import { PrismaUserRepository } from './repositories/user.repository';
 import { createAuthRouter } from './routes/auth.routes';
 import { createBookingRouter } from './routes/booking.routes';
 import { createEventRouter } from './routes/event.routes';
 import { createHealthRouter } from './routes/health.routes';
+import { createTicketRouter } from './routes/ticket.routes';
 import { AuthService } from './services/auth.service';
 import { BookingService } from './services/booking.service';
 import { EventService } from './services/event.service';
 import { HealthService } from './services/health.service';
+import { TicketService } from './services/ticket.service';
 import { IClock, SystemClock } from './utils/clock';
 
 export interface AppOptions {
@@ -50,10 +54,15 @@ export function createApp(options: AppOptions = {}): Express {
   const bookingService = new BookingService(bookingRepository, clock);
   const bookingController = new BookingController(bookingService);
 
+  const ticketRepository = new PrismaTicketRepository(prisma);
+  const ticketService = new TicketService(ticketRepository, clock);
+  const ticketController = new TicketController(ticketService);
+
   app.use('/health', createHealthRouter(healthController));
   app.use('/api/auth', createAuthRouter(authController));
   app.use('/api/events', createEventRouter(eventController, bookingController));
   app.use('/api/bookings', createBookingRouter(bookingController));
+  app.use('/api/tickets', createTicketRouter(ticketController));
 
   app.use(errorHandler);
 
