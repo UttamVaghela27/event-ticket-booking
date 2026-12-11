@@ -1,4 +1,9 @@
-import { BadRequestError, ConflictError, NotFoundError } from '../../src/errors/AppError';
+import {
+  BadRequestError,
+  ConflictError,
+  ForbiddenError,
+  NotFoundError,
+} from '../../src/errors/AppError';
 import { IBookingRepository } from '../../src/repositories/booking.repository';
 import { BookingService } from '../../src/services/booking.service';
 import { IClock } from '../../src/utils/clock';
@@ -9,6 +14,7 @@ function createMockBookingRepository(): jest.Mocked<IBookingRepository> {
   return {
     bookTicketsAtomically: jest.fn(),
     findByUserIdWithEvent: jest.fn(),
+    cancelAtomically: jest.fn(),
   };
 }
 
@@ -100,6 +106,56 @@ describe('BookingService', () => {
 
       expect(mockBookingRepository.findByUserIdWithEvent).toHaveBeenCalledWith(10);
       expect(result).toEqual(bookings);
+    });
+  });
+
+  describe('cancelBooking', () => {
+    it('should cancel booking atomically using clock.now() and return CANCELLED booking', async () => {
+      const cancelledBooking = {
+        id: 4,
+        userId: 10,
+        eventId: 5,
+        tickets: 2,
+        totalPrice: 100,
+        bookedAt: FIXED_NOW,
+        status: 'CANCELLED' as const,
+      };
+      mockBookingRepository.cancelAtomically.mockResolvedValue(cancelledBooking);
+
+      const result = await bookingService.cancelBooking({ userId: 10, bookingId: 4 });
+
+      expect(mockBookingRepository.cancelAtomically).toHaveBeenCalledWith({
+        userId: 10,
+        bookingId: 4,
+        now: FIXED_NOW,
+      });
+      expect(result).toEqual(cancelledBooking);
+    });
+
+    it('should propagate ForbiddenError, NotFoundError, BadRequestError, and ConflictError', async () => {
+      mockBookingRepository.cancelAtomically.mockRejectedValueOnce(new ForbiddenError('Forbidden'));
+      await expect(bookingService.cancelBooking({ userId: 2, bookingId: 4 })).rejects.toThrow(
+        ForbiddenError,
+      );
+
+      mockBookingRepository.cancelAtomically.mockRejectedValueOnce(new NotFoundError('Not found'));
+      await expect(bookingService.cancelBooking({ userId: 10, bookingId: 99 })).rejects.toThrow(
+        NotFoundError,
+      );
+
+      mockBookingRepository.cancelAtomically.mockRejectedValueOnce(
+        new BadRequestError('Event started'),
+      );
+      await expect(bookingService.cancelBooking({ userId: 10, bookingId: 4 })).rejects.toThrow(
+        BadRequestError,
+      );
+
+      mockBookingRepository.cancelAtomically.mockRejectedValueOnce(
+        new ConflictError('booking already cancelled'),
+      );
+      await expect(bookingService.cancelBooking({ userId: 10, bookingId: 4 })).rejects.toThrow(
+        ConflictError,
+      );
     });
   });
 });
