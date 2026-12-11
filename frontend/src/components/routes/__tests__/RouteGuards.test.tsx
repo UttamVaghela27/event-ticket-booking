@@ -27,6 +27,7 @@ function renderWithAuth(
             <Route path="/" element={<div>Home Dashboard</div>} />
             <Route element={<AdminRoute />}>
               <Route path="/admin" element={<div>Admin Panel</div>} />
+              <Route path="/admin/verify" element={<div>Admin Verify Panel</div>} />
             </Route>
             <Route path="*" element={<NotFoundPage />} />
           </Routes>
@@ -58,7 +59,7 @@ describe('AdminRoute and NotFoundPage', () => {
     expect(screen.queryByText('Admin Panel')).not.toBeInTheDocument();
   });
 
-  it('allows ADMIN users to access /admin', () => {
+  it('allows ADMIN users to access /admin and redirects non-admin USER on /admin/verify', () => {
     renderWithAuth('/admin', {
       id: 1,
       name: 'Admin User',
@@ -67,6 +68,17 @@ describe('AdminRoute and NotFoundPage', () => {
     });
 
     expect(screen.getByText('Admin Panel')).toBeInTheDocument();
+
+    localStorage.clear();
+    renderWithAuth('/admin/verify', {
+      id: 2,
+      name: 'Regular User',
+      email: 'user@example.com',
+      role: 'USER',
+    });
+
+    expect(screen.getAllByText('Home Dashboard').length).toBeGreaterThanOrEqual(1);
+    expect(screen.queryByText('Admin Verify Panel')).not.toBeInTheDocument();
   });
 
   it('renders a friendly 404 NotFoundPage for unknown routes', () => {

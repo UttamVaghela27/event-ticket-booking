@@ -5,6 +5,7 @@ import { ProtectedRoute } from './components/routes/ProtectedRoute';
 import { AuthProvider } from './context/AuthContext';
 import { ToastProvider } from './context/ToastContext';
 import { AdminPage } from './pages/AdminPage';
+import { AdminVerifyPage } from './pages/AdminVerifyPage';
 import { EventsDashboardPage } from './pages/EventsDashboardPage';
 import { LoginPage } from './pages/LoginPage';
 import { MyBookingsPage } from './pages/MyBookingsPage';
@@ -31,6 +32,7 @@ export function App() {
 
               <Route element={<AdminRoute />}>
                 <Route path="/admin" element={<AdminPage />} />
+                <Route path="/admin/verify" element={<AdminVerifyPage />} />
               </Route>
 
               <Route path="*" element={<NotFoundPage />} />
