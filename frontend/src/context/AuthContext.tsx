@@ -7,6 +7,7 @@ import {
   clearStoredAuth,
   setUnauthorizedHandler,
 } from '../api/client';
+import { useToast } from './ToastContext';
 import { LoginPayload, RegisterPayload, User } from '../types/auth.types';
 
 interface AuthContextValue {
@@ -35,6 +36,7 @@ function readStoredUser(): User | null {
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const navigate = useNavigate();
+  const { showToast } = useToast();
   const [token, setToken] = useState<string | null>(() => localStorage.getItem(AUTH_TOKEN_KEY));
   const [user, setUser] = useState<User | null>(() => readStoredUser());
 
@@ -49,11 +51,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUnauthorizedHandler(() => {
       setToken(null);
       setUser(null);
+      showToast('Your session expired. Please sign in again.', 'error');
       navigate('/login', { replace: true });
     });
 
     return () => setUnauthorizedHandler(null);
-  }, [navigate]);
+  }, [navigate, showToast]);
 
   const login = useCallback(async (payload: LoginPayload): Promise<User> => {
     const data = await authApi.login(payload);

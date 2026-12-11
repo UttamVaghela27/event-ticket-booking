@@ -21,6 +21,22 @@ export function clearStoredAuth(): void {
 }
 
 /**
+ * Handles an expired or invalid session by clearing credentials and notifying the app router.
+ */
+export function handleUnauthorizedSession(): void {
+  clearStoredAuth();
+  if (unauthorizedHandler) {
+    unauthorizedHandler();
+  } else {
+    window.location.assign('/login');
+  }
+}
+
+export function triggerUnauthorizedForTest(): void {
+  handleUnauthorizedSession();
+}
+
+/**
  * Shared Axios instance configured with VITE_API_URL, Bearer token injection, and 401 handling.
  */
 export const apiClient = axios.create({
@@ -47,12 +63,7 @@ apiClient.interceptors.response.use(
       requestUrl.includes('/api/auth/login') || requestUrl.includes('/api/auth/register');
 
     if (status === 401 && !isAuthEndpoint) {
-      clearStoredAuth();
-      if (unauthorizedHandler) {
-        unauthorizedHandler();
-      } else {
-        window.location.assign('/login');
-      }
+      handleUnauthorizedSession();
     }
 
     return Promise.reject(error);
