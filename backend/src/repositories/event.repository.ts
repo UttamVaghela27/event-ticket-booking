@@ -13,6 +13,8 @@ export interface CreateEventData {
   seatsAvailable: number;
 }
 
+export type UpdateEventData = Partial<CreateEventData>;
+
 export interface EventSearchCriteria {
   name?: string;
   venue?: string;
@@ -28,10 +30,12 @@ export interface EventSearchCriteria {
  * Persistence abstraction for events.
  */
 export interface IEventRepository {
+  findById(id: number): Promise<Event | null>;
   findByEventCode(eventCode: string): Promise<Event | null>;
   create(data: CreateEventData): Promise<Event>;
   findUpcoming(now: Date): Promise<Event[]>;
   search(criteria: EventSearchCriteria): Promise<Event[]>;
+  update(id: number, data: UpdateEventData): Promise<Event>;
 }
 
 /**
@@ -39,6 +43,10 @@ export interface IEventRepository {
  */
 export class PrismaEventRepository implements IEventRepository {
   constructor(private readonly db: PrismaClient) {}
+
+  async findById(id: number): Promise<Event | null> {
+    return this.db.event.findUnique({ where: { id } });
+  }
 
   async findByEventCode(eventCode: string): Promise<Event | null> {
     return this.db.event.findUnique({ where: { eventCode } });
@@ -59,6 +67,13 @@ export class PrismaEventRepository implements IEventRepository {
     return this.db.event.findMany({
       where: this.buildSearchWhere(criteria),
       orderBy: { dateTime: 'asc' },
+    });
+  }
+
+  async update(id: number, data: UpdateEventData): Promise<Event> {
+    return this.db.event.update({
+      where: { id },
+      data,
     });
   }
 

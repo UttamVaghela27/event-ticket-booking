@@ -1,9 +1,10 @@
 import { Event } from '@prisma/client';
-import { ConflictError } from '../errors/AppError';
+import { ConflictError, NotFoundError } from '../errors/AppError';
 import {
   CreateEventData,
   EventCategory,
   IEventRepository,
+  UpdateEventData,
 } from '../repositories/event.repository';
 import { IClock, SystemClock } from '../utils/clock';
 
@@ -53,5 +54,24 @@ export class EventService {
       ...input,
       upcomingAfter: input.dateFrom ? undefined : this.clock.now(),
     });
+  }
+
+  /**
+   * Updates an existing event, preventing eventCode collisions with other events.
+   */
+  async updateEvent(id: number, input: UpdateEventData): Promise<Event> {
+    const existing = await this.eventRepository.findById(id);
+    if (!existing) {
+      throw new NotFoundError(`Event with id ${id} not found`);
+    }
+
+    if (input.eventCode) {
+      const existingByCode = await this.eventRepository.findByEventCode(input.eventCode);
+      if (existingByCode && existingByCode.id !== id) {
+        throw new ConflictError(`Event with eventCode "${input.eventCode}" already exists`);
+      }
+    }
+
+    return this.eventRepository.update(id, input);
   }
 }

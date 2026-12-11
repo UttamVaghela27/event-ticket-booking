@@ -31,6 +31,15 @@ export class ForbiddenError extends AppError {
 }
 
 /**
+ * Error thrown when a requested resource does not exist (HTTP 404).
+ */
+export class NotFoundError extends AppError {
+  constructor(message = 'Resource not found') {
+    super(message, 404);
+  }
+}
+
+/**
  * Error thrown when a resource conflicts with existing state (HTTP 409).
  */
 export class ConflictError extends AppError {

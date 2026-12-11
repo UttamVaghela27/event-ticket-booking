@@ -83,3 +83,25 @@ export const searchEventsQuerySchema = z
   });
 
 export type SearchEventsQuery = z.infer<typeof searchEventsQuerySchema>;
+
+/**
+ * Validation schema for route :id parameter.
+ */
+export const eventIdParamSchema = z.object({
+  id: z
+    .string()
+    .regex(/^\d+$/, 'Event id must be a positive integer')
+    .transform(Number)
+    .refine((n) => n > 0, 'Event id must be a positive integer'),
+});
+
+/**
+ * Validation schema for updating event details (PUT /api/events/:id).
+ */
+export const updateEventSchema = createEventSchema
+  .partial()
+  .refine((data) => Object.keys(data).length > 0, {
+    message: 'At least one field must be provided to update',
+  });
+
+export type UpdateEventBody = z.infer<typeof updateEventSchema>;

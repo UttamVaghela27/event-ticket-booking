@@ -1,6 +1,11 @@
 import { Request, Response } from 'express';
 import { EventService } from '../services/event.service';
-import { createEventSchema, searchEventsQuerySchema } from '../validators/event.validator';
+import {
+  createEventSchema,
+  eventIdParamSchema,
+  searchEventsQuerySchema,
+  updateEventSchema,
+} from '../validators/event.validator';
 
 /**
  * HTTP controller for event endpoints.
@@ -45,5 +50,20 @@ export class EventController {
     });
 
     res.status(200).json(events);
+  };
+
+  /**
+   * Handles PUT /api/events/:id (ADMIN only).
+   */
+  update = async (req: Request, res: Response): Promise<void> => {
+    const { id } = eventIdParamSchema.parse(req.params);
+    const data = updateEventSchema.parse(req.body);
+
+    const updated = await this.eventService.updateEvent(id, {
+      ...data,
+      dateTime: data.dateTime ? new Date(data.dateTime) : undefined,
+    });
+
+    res.status(200).json(updated);
   };
 }
