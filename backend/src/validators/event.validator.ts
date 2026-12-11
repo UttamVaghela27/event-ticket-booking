@@ -81,3 +81,5 @@ export const searchEventsQuerySchema = z
       });
     }
   });
+
+export type SearchEventsQuery = z.infer<typeof searchEventsQuerySchema>;

@@ -56,6 +56,13 @@ export class PrismaEventRepository implements IEventRepository {
   }
 
   async search(criteria: EventSearchCriteria): Promise<Event[]> {
+    return this.db.event.findMany({
+      where: this.buildSearchWhere(criteria),
+      orderBy: { dateTime: 'asc' },
+    });
+  }
+
+  private buildSearchWhere(criteria: EventSearchCriteria): Prisma.EventWhereInput {
     const where: Prisma.EventWhereInput = {};
 
     if (criteria.name) {
@@ -68,34 +75,23 @@ export class PrismaEventRepository implements IEventRepository {
       where.category = criteria.category;
     }
 
-    const dateFilter: Prisma.DateTimeFilter = {};
-    if (criteria.upcomingAfter) {
-      dateFilter.gt = criteria.upcomingAfter;
-    }
-    if (criteria.dateFrom) {
-      dateFilter.gte = criteria.dateFrom;
-    }
-    if (criteria.dateTo) {
-      dateFilter.lte = criteria.dateTo;
-    }
+    const dateFilter: Prisma.DateTimeFilter = {
+      ...(criteria.upcomingAfter ? { gt: criteria.upcomingAfter } : {}),
+      ...(criteria.dateFrom ? { gte: criteria.dateFrom } : {}),
+      ...(criteria.dateTo ? { lte: criteria.dateTo } : {}),
+    };
     if (Object.keys(dateFilter).length > 0) {
       where.dateTime = dateFilter;
     }
 
-    const priceFilter: Prisma.FloatFilter = {};
-    if (criteria.minPrice !== undefined) {
-      priceFilter.gte = criteria.minPrice;
-    }
-    if (criteria.maxPrice !== undefined) {
-      priceFilter.lte = criteria.maxPrice;
-    }
+    const priceFilter: Prisma.FloatFilter = {
+      ...(criteria.minPrice !== undefined ? { gte: criteria.minPrice } : {}),
+      ...(criteria.maxPrice !== undefined ? { lte: criteria.maxPrice } : {}),
+    };
     if (Object.keys(priceFilter).length > 0) {
       where.ticketPrice = priceFilter;
     }
 
-    return this.db.event.findMany({
-      where,
-      orderBy: { dateTime: 'asc' },
-    });
+    return where;
   }
 }
