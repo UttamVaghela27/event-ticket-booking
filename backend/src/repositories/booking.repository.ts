@@ -45,10 +45,7 @@ export class PrismaBookingRepository implements IBookingRepository {
         await this.throwBookingFailureReason(tx, eventId, now);
       }
 
-      const user = await tx.user.findUnique({ where: { id: userId } });
-      if (!user) {
-        throw new UnauthorizedError('Authenticated user no longer exists');
-      }
+      await this.ensureUserExists(tx, userId);
 
       const event = await tx.event.findUniqueOrThrow({ where: { id: eventId } });
       return tx.booking.create({
@@ -62,6 +59,13 @@ export class PrismaBookingRepository implements IBookingRepository {
         },
       });
     });
+  }
+
+  private async ensureUserExists(tx: Prisma.TransactionClient, userId: number): Promise<void> {
+    const user = await tx.user.findUnique({ where: { id: userId } });
+    if (!user) {
+      throw new UnauthorizedError('Authenticated user no longer exists');
+    }
   }
 
   private async throwBookingFailureReason(
