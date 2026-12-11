@@ -55,7 +55,7 @@ describe('LoginPage', () => {
     renderLoginPage();
 
     await user.type(screen.getByLabelText(/email/i), '  alice@example.com  ');
-    await user.type(screen.getByLabelText(/password/i), 'Password123!');
+    await user.type(screen.getByLabelText(/^password$/i), 'Password123!');
     await user.click(screen.getByRole('button', { name: /sign in/i }));
 
     await waitFor(() => {
@@ -81,7 +81,7 @@ describe('LoginPage', () => {
     renderLoginPage();
 
     await user.type(screen.getByLabelText(/email/i), 'alice@example.com');
-    await user.type(screen.getByLabelText(/password/i), 'WrongPassword');
+    await user.type(screen.getByLabelText(/^password$/i), 'WrongPassword');
     await user.click(screen.getByRole('button', { name: /sign in/i }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Invalid credentials');

@@ -1,9 +1,10 @@
 import { FormEvent, useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
-import { Lock, Mail, User } from 'lucide-react';
+import { Mail, User } from 'lucide-react';
 import { getApiErrorMessage } from '../api/client';
 import { AuthCardLayout } from '../components/auth/AuthCardLayout';
 import { AuthField } from '../components/auth/AuthField';
+import { PasswordInput } from '../components/auth/PasswordInput';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { AuthFormErrors, validateRegisterForm } from '../utils/authValidation';
@@ -56,7 +57,7 @@ export function RegisterPage() {
           Already have an account?{' '}
           <Link
             to="/login"
-            className="font-semibold text-indigo-600 hover:text-indigo-500 focus:outline-none focus:underline"
+            className="font-semibold text-cyan-300 transition hover:text-cyan-200 focus:outline-none focus:underline"
           >
             Sign in
           </Link>
@@ -90,23 +91,21 @@ export function RegisterPage() {
           onChange={setEmail}
         />
 
-        <AuthField
+        <PasswordInput
           id="register-password"
           name="password"
           label="Password"
-          type="password"
           autoComplete="new-password"
           placeholder="At least 8 characters"
           value={password}
           error={fieldErrors.password}
-          icon={Lock}
           onChange={setPassword}
         />
 
         <button
           type="submit"
           disabled={isSubmitting}
-          className="w-full rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
+          className="w-full rounded-xl bg-gradient-to-r from-violet-500 via-fuchsia-500 to-cyan-500 px-4 py-2.5 text-sm font-semibold text-white shadow-[0_0_20px_rgba(139,92,246,0.35)] transition hover:brightness-110 focus:outline-none focus:ring-2 focus:ring-cyan-400 focus:ring-offset-2 focus:ring-offset-slate-950 disabled:cursor-not-allowed disabled:opacity-60"
         >
           {isSubmitting ? 'Creating account...' : 'Create account'}
         </button>
