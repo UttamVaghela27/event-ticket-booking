@@ -2,6 +2,7 @@ import request from 'supertest';
 import { createApp } from '../../src/app';
 import { prisma } from '../../src/config/prisma';
 import {
+  createAdminAndGetToken,
   createUserAndGetToken,
   resetDatabase,
   seedEventInDb,
@@ -22,6 +23,26 @@ describe('POST /api/events/:id/book', () => {
   it('should return 401 when no token is provided', async () => {
     const response = await request(testApp).post('/api/events/1/book').send({ tickets: 2 });
     expect(response.status).toBe(401);
+  });
+
+  it('should return 403 when an ADMIN attempts to book tickets', async () => {
+    const adminToken = await createAdminAndGetToken('admin-book@example.com');
+    const event = await seedEventInDb({
+      eventCode: 'ADMIN-BLOCK',
+      dateTime: new Date('2026-07-01T18:00:00.000Z'),
+      seatsAvailable: 20,
+    });
+
+    const response = await request(testApp)
+      .post(`/api/events/${event.id}/book`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ tickets: 1 });
+
+    expect(response.status).toBe(403);
+    expect(response.body.message).toMatch(/admin/i);
+
+    const inDb = await prisma.event.findUnique({ where: { id: event.id } });
+    expect(inDb?.seatsAvailable).toBe(20);
   });
 
   it('should return 400 for invalid tickets (0, negative, decimal, string, missing) without changing seatsAvailable', async () => {
@@ -127,6 +148,8 @@ describe('POST /api/events/:id/book', () => {
       totalPrice: 99.98,
       bookedAt: fixedNow.toISOString(),
       status: 'CONFIRMED',
+      ticketToken: expect.any(String),
+      checkedInAt: null,
     });
 
     const updatedEvent = await prisma.event.findUnique({ where: { id: event.id } });
