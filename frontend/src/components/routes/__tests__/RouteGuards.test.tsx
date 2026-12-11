@@ -96,7 +96,7 @@ describe('AdminRoute and NotFoundPage', () => {
     expect(screen.getByText('Login Page')).toBeInTheDocument();
   });
 
-  it('shows Admin navbar link only for ADMIN users', () => {
+  it('shows My Bookings only for USER and Admin + Verify links only for ADMIN', () => {
     const { unmount } = renderWithAuth('/', {
       id: 2,
       name: 'Regular User',
@@ -104,7 +104,8 @@ describe('AdminRoute and NotFoundPage', () => {
       role: 'USER',
     });
     expect(screen.getByRole('link', { name: /my bookings/i })).toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: /admin/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /^admin$/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /verify/i })).not.toBeInTheDocument();
     unmount();
 
     localStorage.clear();
@@ -114,6 +115,8 @@ describe('AdminRoute and NotFoundPage', () => {
       email: 'admin@example.com',
       role: 'ADMIN',
     });
-    expect(screen.getByRole('link', { name: /admin/i })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /^admin$/i })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /verify/i })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /my bookings/i })).not.toBeInTheDocument();
   });
 });

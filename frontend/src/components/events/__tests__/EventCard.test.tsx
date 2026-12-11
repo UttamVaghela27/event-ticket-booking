@@ -64,4 +64,11 @@ describe('EventCard', () => {
     expect(button).toBeDisabled();
     expect(button).toHaveTextContent('Started');
   });
+
+  it('hides the Book button and displays "Admin view" when isAdmin is true', () => {
+    render(<EventCard event={baseEvent} now={fixedNow} isAdmin={true} onBook={vi.fn()} />);
+
+    expect(screen.queryByRole('button', { name: /book|sold out|started/i })).not.toBeInTheDocument();
+    expect(screen.getByText(/admin view/i)).toBeInTheDocument();
+  });
 });
