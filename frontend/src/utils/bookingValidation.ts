@@ -1,6 +1,15 @@
+import { BookingWithEvent } from '../types/booking.types';
+
 export interface TicketValidationResult {
   value: number | null;
   error: string | null;
+}
+
+/**
+ * Returns true only when a booking is CONFIRMED and its event has not yet started.
+ */
+export function canCancelBooking(booking: BookingWithEvent, now: Date = new Date()): boolean {
+  return booking.status === 'CONFIRMED' && new Date(booking.event.dateTime) > now;
 }
 
 /**
