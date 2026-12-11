@@ -1,9 +1,10 @@
+import bcrypt from 'bcrypt';
 import express, { Request, Response } from 'express';
 import jwt from 'jsonwebtoken';
 import request from 'supertest';
 import app from '../../src/app';
 import { prisma } from '../../src/config/prisma';
-import { authenticate } from '../../src/middlewares/auth.middleware';
+import { authenticate, requireAdmin } from '../../src/middlewares/auth.middleware';
 import { errorHandler } from '../../src/middlewares/error.middleware';
 
 function createProtectedTestApp() {
@@ -12,6 +13,14 @@ function createProtectedTestApp() {
 
   testApp.get('/test/protected', authenticate, (req: Request, res: Response) => {
     res.status(200).json({ user: req.user });
+  });
+
+  testApp.get('/test/admin', authenticate, requireAdmin, (req: Request, res: Response) => {
+    res.status(200).json({ user: req.user });
+  });
+
+  testApp.get('/test/admin-no-auth', requireAdmin, (_req: Request, res: Response) => {
+    res.status(200).json({ ok: true });
   });
 
   testApp.use(errorHandler);
@@ -83,6 +92,73 @@ describe('authenticate middleware', () => {
       userId: reg.body.id,
       email: 'alice@example.com',
       role: 'USER',
+    });
+  });
+});
+
+describe('requireAdmin middleware', () => {
+  const testApp = createProtectedTestApp();
+
+  beforeEach(async () => {
+    await prisma.booking.deleteMany();
+    await prisma.user.deleteMany();
+  });
+
+  afterAll(async () => {
+    await prisma.$disconnect();
+  });
+
+  it('should return 403 when authenticated user does not have ADMIN role', async () => {
+    await request(app).post('/api/auth/register').send({
+      name: 'Alice',
+      email: 'alice@example.com',
+      password: 'Password123!',
+    });
+
+    const login = await request(app).post('/api/auth/login').send({
+      email: 'alice@example.com',
+      password: 'Password123!',
+    });
+
+    const response = await request(testApp)
+      .get('/test/admin')
+      .set('Authorization', `Bearer ${login.body.token}`);
+
+    expect(response.status).toBe(403);
+    expect(response.body.message).toMatch(/admin/i);
+  });
+
+  it('should return 401 when req.user is missing', async () => {
+    const response = await request(testApp).get('/test/admin-no-auth');
+
+    expect(response.status).toBe(401);
+  });
+
+  it('should allow access when authenticated user has ADMIN role', async () => {
+    const passwordHash = await bcrypt.hash('AdminPass123!', 10);
+    const admin = await prisma.user.create({
+      data: {
+        name: 'Admin User',
+        email: 'admin@example.com',
+        passwordHash,
+        role: 'ADMIN',
+      },
+    });
+
+    const login = await request(app).post('/api/auth/login').send({
+      email: 'admin@example.com',
+      password: 'AdminPass123!',
+    });
+
+    const response = await request(testApp)
+      .get('/test/admin')
+      .set('Authorization', `Bearer ${login.body.token}`);
+
+    expect(response.status).toBe(200);
+    expect(response.body.user).toEqual({
+      userId: admin.id,
+      email: 'admin@example.com',
+      role: 'ADMIN',
     });
   });
 });
