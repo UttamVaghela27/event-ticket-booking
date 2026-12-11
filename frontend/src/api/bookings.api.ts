@@ -1,4 +1,4 @@
-import { BookingItem } from '../types/booking.types';
+import { BookingItem, BookingWithEvent } from '../types/booking.types';
 import { apiClient } from './client';
 
 export const bookingsApi = {
@@ -6,6 +6,16 @@ export const bookingsApi = {
     const { data } = await apiClient.post<BookingItem>(`/api/events/${eventId}/book`, {
       tickets,
     });
+    return data;
+  },
+
+  async getMyBookings(): Promise<BookingWithEvent[]> {
+    const { data } = await apiClient.get<BookingWithEvent[]>('/api/bookings/me');
+    return data;
+  },
+
+  async cancelBooking(bookingId: number): Promise<BookingItem> {
+    const { data } = await apiClient.post<BookingItem>(`/api/bookings/${bookingId}/cancel`);
     return data;
   },
 };

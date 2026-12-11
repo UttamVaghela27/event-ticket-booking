@@ -6,6 +6,7 @@ import { AuthProvider } from './context/AuthContext';
 import { ToastProvider } from './context/ToastContext';
 import { EventsDashboardPage } from './pages/EventsDashboardPage';
 import { LoginPage } from './pages/LoginPage';
+import { MyBookingsPage } from './pages/MyBookingsPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { RegisterPage } from './pages/RegisterPage';
 
@@ -22,6 +23,7 @@ export function App() {
 
               <Route element={<ProtectedRoute />}>
                 <Route path="/" element={<EventsDashboardPage />} />
+                <Route path="/my-bookings" element={<MyBookingsPage />} />
               </Route>
 
               {/* Reserved for future Admin management UI */}

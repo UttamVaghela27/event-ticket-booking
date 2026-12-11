@@ -9,3 +9,14 @@ export interface BookingItem {
   bookedAt: string;
   status: BookingStatus;
 }
+
+export interface BookingEventSummary {
+  eventCode: string;
+  name: string;
+  venue: string;
+  dateTime: string;
+}
+
+export type BookingWithEvent = BookingItem & {
+  event: BookingEventSummary;
+};
