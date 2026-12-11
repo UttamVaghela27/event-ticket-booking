@@ -14,7 +14,7 @@ interface AdminEventsTableProps {
 }
 
 /**
- * Responsive events list rendering a scrollable table on desktop and stacked cards on mobile.
+ * Responsive dark-glass events list rendering a scrollable table on desktop and cards on mobile.
  */
 export function AdminEventsTable({
   events,
@@ -24,9 +24,9 @@ export function AdminEventsTable({
 }: AdminEventsTableProps) {
   return (
     <>
-      <div className="hidden overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-xs md:block">
-        <table className="min-w-full divide-y divide-slate-200 text-left text-sm">
-          <thead className="bg-slate-50 text-xs font-semibold tracking-wide text-slate-600 uppercase">
+      <div className="hidden overflow-x-auto rounded-2xl border border-white/10 bg-white/[0.04] shadow-[0_8px_32px_rgba(0,0,0,0.4)] backdrop-blur-xl md:block">
+        <table className="min-w-full divide-y divide-white/10 text-left text-sm">
+          <thead className="bg-white/[0.04] text-xs font-semibold tracking-wider text-slate-300 uppercase">
             <tr>
               <th className="px-4 py-3.5">Code</th>
               <th className="px-4 py-3.5">Name</th>
@@ -38,14 +38,14 @@ export function AdminEventsTable({
               <th className="px-4 py-3.5 text-right">Actions</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100">
+          <tbody className="divide-y divide-white/10">
             {events.map((event) => (
-              <tr key={event.id} className="hover:bg-slate-50/70">
-                <td className="px-4 py-3.5 font-mono text-xs font-semibold text-slate-600">
+              <tr key={event.id} className="transition hover:bg-white/[0.04]">
+                <td className="px-4 py-3.5 font-mono text-xs font-semibold text-slate-400">
                   {event.eventCode}
                 </td>
-                <td className="px-4 py-3.5 font-semibold text-slate-900">{event.name}</td>
-                <td className="px-4 py-3.5 text-slate-600">{event.venue}</td>
+                <td className="px-4 py-3.5 font-semibold text-white">{event.name}</td>
+                <td className="px-4 py-3.5 text-slate-300">{event.venue}</td>
                 <td className="px-4 py-3.5">
                   <span
                     className={`inline-flex rounded-full border px-2.5 py-0.5 text-xs font-semibold capitalize ${getCategoryBadgeClass(event.category)}`}
@@ -53,13 +53,13 @@ export function AdminEventsTable({
                     {event.category}
                   </span>
                 </td>
-                <td className="px-4 py-3.5 text-slate-600">
+                <td className="px-4 py-3.5 text-slate-300">
                   {formatEventDateTime(event.dateTime)}
                 </td>
-                <td className="px-4 py-3.5 font-medium text-slate-900">
+                <td className="px-4 py-3.5 font-medium text-cyan-200">
                   {formatCurrency(event.ticketPrice)}
                 </td>
-                <td className="px-4 py-3.5 font-semibold text-slate-800">
+                <td className="px-4 py-3.5 font-semibold text-white">
                   {event.seatsAvailable}
                 </td>
                 <td className="px-4 py-3.5">
@@ -67,7 +67,7 @@ export function AdminEventsTable({
                     <button
                       type="button"
                       onClick={() => onEdit(event)}
-                      className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                      className="inline-flex items-center gap-1 rounded-lg border border-white/15 bg-white/[0.04] px-2.5 py-1 text-xs font-semibold text-slate-200 transition hover:bg-white/10 focus:outline-none focus:ring-2 focus:ring-cyan-400"
                     >
                       <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
                       <span>Edit</span>
@@ -75,7 +75,7 @@ export function AdminEventsTable({
                     <button
                       type="button"
                       onClick={() => onAddSeats(event)}
-                      className="inline-flex items-center gap-1 rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-1 text-xs font-semibold text-indigo-700 hover:bg-indigo-100 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                      className="inline-flex items-center gap-1 rounded-lg border border-cyan-400/35 bg-cyan-500/15 px-2.5 py-1 text-xs font-semibold text-cyan-200 transition hover:bg-cyan-500/25 focus:outline-none focus:ring-2 focus:ring-cyan-400"
                     >
                       <PlusCircle className="h-3.5 w-3.5" aria-hidden="true" />
                       <span>Add seats</span>
@@ -83,7 +83,7 @@ export function AdminEventsTable({
                     <button
                       type="button"
                       onClick={() => onDelete(event)}
-                      className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-700 hover:bg-rose-100 focus:outline-none focus:ring-2 focus:ring-rose-500"
+                      className="inline-flex items-center gap-1 rounded-lg border border-rose-500/40 bg-rose-500/15 px-2.5 py-1 text-xs font-semibold text-rose-300 transition hover:bg-rose-500/25 focus:outline-none focus:ring-2 focus:ring-rose-400"
                     >
                       <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                       <span>Delete</span>
@@ -100,10 +100,10 @@ export function AdminEventsTable({
         {events.map((event) => (
           <article
             key={event.id}
-            className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs"
+            className="rounded-2xl border border-white/10 bg-white/[0.04] p-4 shadow-sm backdrop-blur-xl"
           >
             <div className="flex items-center justify-between gap-2">
-              <span className="font-mono text-xs font-semibold text-slate-500">
+              <span className="font-mono text-xs font-semibold text-slate-400">
                 {event.eventCode}
               </span>
               <span
@@ -112,32 +112,32 @@ export function AdminEventsTable({
                 {event.category}
               </span>
             </div>
-            <h2 className="mt-1.5 text-base font-bold text-slate-900">{event.name}</h2>
-            <p className="text-sm text-slate-600">{event.venue}</p>
-            <p className="mt-1 text-xs text-slate-500">{formatEventDateTime(event.dateTime)}</p>
-            <div className="mt-3 flex items-center justify-between text-sm font-semibold text-slate-900">
-              <span>{formatCurrency(event.ticketPrice)}</span>
+            <h2 className="mt-1.5 text-base font-bold text-white">{event.name}</h2>
+            <p className="text-sm text-slate-300">{event.venue}</p>
+            <p className="mt-1 text-xs text-slate-400">{formatEventDateTime(event.dateTime)}</p>
+            <div className="mt-3 flex items-center justify-between text-sm font-semibold text-white">
+              <span className="text-cyan-200">{formatCurrency(event.ticketPrice)}</span>
               <span>{event.seatsAvailable} seats left</span>
             </div>
-            <div className="mt-4 flex flex-wrap gap-2 border-t border-slate-100 pt-3">
+            <div className="mt-4 flex flex-wrap gap-2 border-t border-white/10 pt-3">
               <button
                 type="button"
                 onClick={() => onEdit(event)}
-                className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                className="rounded-lg border border-white/15 bg-white/[0.04] px-3 py-1.5 text-xs font-semibold text-slate-200 focus:outline-none focus:ring-2 focus:ring-cyan-400"
               >
                 Edit
               </button>
               <button
                 type="button"
                 onClick={() => onAddSeats(event)}
-                className="rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-xs font-semibold text-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                className="rounded-lg border border-cyan-400/35 bg-cyan-500/15 px-3 py-1.5 text-xs font-semibold text-cyan-200 focus:outline-none focus:ring-2 focus:ring-cyan-400"
               >
                 Add seats
               </button>
               <button
                 type="button"
                 onClick={() => onDelete(event)}
-                className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-700 focus:outline-none focus:ring-2 focus:ring-rose-500"
+                className="rounded-lg border border-rose-500/40 bg-rose-500/15 px-3 py-1.5 text-xs font-semibold text-rose-300 focus:outline-none focus:ring-2 focus:ring-rose-400"
               >
                 Delete
               </button>

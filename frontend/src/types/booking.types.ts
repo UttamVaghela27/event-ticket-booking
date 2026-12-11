@@ -8,12 +8,15 @@ export interface BookingItem {
   totalPrice: number;
   bookedAt: string;
   status: BookingStatus;
+  ticketToken: string | null;
+  checkedInAt: string | null;
 }
 
 export interface BookingEventSummary {
   eventCode: string;
   name: string;
   venue: string;
+  category?: string;
   dateTime: string;
 }
 

@@ -13,7 +13,7 @@ interface MyBookingsPageProps {
 }
 
 /**
- * Displays the authenticated user's bookings newest first with cancellation support.
+ * Displays the authenticated user's bookings newest first with QR ticket links and cancellation.
  */
 export function MyBookingsPage({ now = new Date() }: MyBookingsPageProps) {
   const { showToast } = useToast();
@@ -63,13 +63,15 @@ export function MyBookingsPage({ now = new Date() }: MyBookingsPageProps) {
     <main className="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8">
       <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight text-slate-900">My Bookings</h1>
-          <p className="mt-1 text-sm text-slate-600">
-            Review your reservations and cancel upcoming confirmed bookings before the event starts.
+          <h1 className="bg-gradient-to-r from-white via-violet-100 to-cyan-200 bg-clip-text text-3xl font-bold tracking-tight text-transparent">
+            My Bookings
+          </h1>
+          <p className="mt-1 text-sm text-slate-400">
+            Click any reservation to view your QR entry ticket or cancel before the event starts.
           </p>
         </div>
         {!isLoading && !errorMessage && bookings.length > 0 && (
-          <span className="rounded-full bg-indigo-50 px-3 py-1 text-xs font-semibold text-indigo-700">
+          <span className="rounded-full border border-violet-400/30 bg-violet-500/15 px-3 py-1 text-xs font-semibold text-violet-200">
             {bookings.length} {bookings.length === 1 ? 'booking' : 'bookings'}
           </span>
         )}
@@ -80,44 +82,44 @@ export function MyBookingsPage({ now = new Date() }: MyBookingsPageProps) {
           {Array.from({ length: 3 }).map((_, idx) => (
             <div
               key={idx}
-              className="animate-pulse rounded-2xl border border-slate-200 bg-white p-5 shadow-xs"
+              className="animate-pulse rounded-2xl border border-white/10 bg-white/[0.04] p-5 backdrop-blur-xl"
             >
               <div className="flex justify-between">
-                <div className="h-5 w-48 rounded bg-slate-200" />
-                <div className="h-5 w-20 rounded-full bg-slate-200" />
+                <div className="h-5 w-48 rounded bg-white/15" />
+                <div className="h-5 w-20 rounded-full bg-white/15" />
               </div>
-              <div className="mt-4 h-4 w-2/3 rounded bg-slate-100" />
-              <div className="mt-2 h-4 w-1/3 rounded bg-slate-100" />
+              <div className="mt-4 h-4 w-2/3 rounded bg-white/10" />
+              <div className="mt-2 h-4 w-1/3 rounded bg-white/10" />
             </div>
           ))}
         </div>
       ) : errorMessage ? (
         <section
           role="alert"
-          className="flex flex-col items-center justify-center rounded-2xl border border-rose-200 bg-rose-50 px-6 py-12 text-center"
+          className="flex flex-col items-center justify-center rounded-2xl border border-rose-500/30 bg-rose-500/10 px-6 py-12 text-center backdrop-blur-xl"
         >
-          <AlertCircle className="h-10 w-10 text-rose-600" aria-hidden="true" />
-          <h2 className="mt-3 text-lg font-semibold text-rose-900">Unable to load bookings</h2>
-          <p className="mt-1 text-sm text-rose-700">{errorMessage}</p>
+          <AlertCircle className="h-10 w-10 text-rose-400" aria-hidden="true" />
+          <h2 className="mt-3 text-lg font-semibold text-white">Unable to load bookings</h2>
+          <p className="mt-1 text-sm text-rose-200">{errorMessage}</p>
           <button
             type="button"
             onClick={() => void fetchBookings()}
-            className="mt-5 inline-flex items-center gap-2 rounded-xl bg-rose-600 px-4 py-2 text-sm font-semibold text-white hover:bg-rose-700 focus:outline-none focus:ring-2 focus:ring-rose-500 focus:ring-offset-2"
+            className="mt-5 inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-rose-500 to-pink-600 px-4 py-2 text-sm font-semibold text-white hover:brightness-110 focus:outline-none focus:ring-2 focus:ring-rose-400"
           >
             <RefreshCw className="h-4 w-4" aria-hidden="true" />
             <span>Try again</span>
           </button>
         </section>
       ) : bookings.length === 0 ? (
-        <section className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-16 text-center">
+        <section className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-white/15 bg-white/[0.03] px-6 py-16 text-center backdrop-blur-xl">
           <Ticket className="h-10 w-10 text-slate-400" aria-hidden="true" />
-          <h2 className="mt-3 text-lg font-semibold text-slate-900">No bookings yet</h2>
-          <p className="mt-1 max-w-md text-sm text-slate-600">
+          <h2 className="mt-3 text-lg font-semibold text-white">No bookings yet</h2>
+          <p className="mt-1 max-w-md text-sm text-slate-400">
             You haven&apos;t booked any event tickets yet. Discover upcoming shows and reserve your seats.
           </p>
           <Link
             to="/"
-            className="mt-5 rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2"
+            className="mt-5 rounded-xl bg-gradient-to-r from-violet-500 via-fuchsia-500 to-cyan-500 px-5 py-2.5 text-sm font-semibold text-white shadow-[0_0_20px_rgba(139,92,246,0.35)] hover:brightness-110 focus:outline-none focus:ring-2 focus:ring-cyan-400"
           >
             Browse events
           </Link>

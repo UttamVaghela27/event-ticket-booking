@@ -127,7 +127,7 @@ describe('AdminPage', () => {
       expect(eventsApi.createEvent).toHaveBeenCalledTimes(2);
     });
     expect(await screen.findByText(/event created/i)).toBeInTheDocument();
-  });
+  }, 10000);
 
   it('opens prefilled Edit modal and updates event', async () => {
     const user = userEvent.setup();

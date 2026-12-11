@@ -102,7 +102,7 @@ describe('TicketDetailsPage', () => {
     renderTicketDetails('55');
 
     expect(await screen.findByText('Midnight Synthwave')).toBeInTheDocument();
-    expect(screen.getByText(/cancelled/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/^cancelled$/i).length).toBeGreaterThanOrEqual(1);
     expect(screen.queryByTestId('ticket-qr-code')).not.toBeInTheDocument();
     expect(screen.queryByText(/show this qr at the entrance/i)).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /download qr/i })).not.toBeInTheDocument();

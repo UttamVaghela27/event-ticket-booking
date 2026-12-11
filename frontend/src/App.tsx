@@ -10,13 +10,14 @@ import { LoginPage } from './pages/LoginPage';
 import { MyBookingsPage } from './pages/MyBookingsPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { RegisterPage } from './pages/RegisterPage';
+import { TicketDetailsPage } from './pages/TicketDetailsPage';
 
 export function App() {
   return (
     <BrowserRouter>
       <ToastProvider>
         <AuthProvider>
-          <div className="min-h-screen bg-slate-50 text-slate-900">
+          <div className="min-h-screen text-slate-100">
             <Navbar />
             <Routes>
               <Route path="/login" element={<LoginPage />} />
@@ -25,6 +26,7 @@ export function App() {
               <Route element={<ProtectedRoute />}>
                 <Route path="/" element={<EventsDashboardPage />} />
                 <Route path="/my-bookings" element={<MyBookingsPage />} />
+                <Route path="/tickets/:id" element={<TicketDetailsPage />} />
               </Route>
 
               <Route element={<AdminRoute />}>

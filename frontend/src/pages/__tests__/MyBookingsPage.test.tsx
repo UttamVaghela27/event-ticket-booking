@@ -26,6 +26,8 @@ const sampleBookings: BookingWithEvent[] = [
     totalPrice: 99.98,
     bookedAt: '2026-06-01T10:00:00.000Z',
     status: 'CONFIRMED',
+    ticketToken: 'tok-101',
+    checkedInAt: null,
     event: {
       eventCode: 'FUT-10',
       name: 'Summer Jazz Night',
@@ -41,6 +43,8 @@ const sampleBookings: BookingWithEvent[] = [
     totalPrice: 40,
     bookedAt: '2026-05-20T09:00:00.000Z',
     status: 'CONFIRMED',
+    ticketToken: 'tok-102',
+    checkedInAt: null,
     event: {
       eventCode: 'PAST-11',
       name: 'Past Tech Meetup',
@@ -56,6 +60,8 @@ const sampleBookings: BookingWithEvent[] = [
     totalPrice: 180,
     bookedAt: '2026-05-15T14:00:00.000Z',
     status: 'CANCELLED',
+    ticketToken: null,
+    checkedInAt: null,
     event: {
       eventCode: 'CANC-12',
       name: 'Cancelled Derby',
@@ -111,6 +117,7 @@ describe('MyBookingsPage', () => {
     vi.mocked(bookingsApi.cancelBooking).mockResolvedValue({
       ...sampleBookings[0],
       status: 'CANCELLED',
+      ticketToken: null,
     });
 
     renderMyBookings();
