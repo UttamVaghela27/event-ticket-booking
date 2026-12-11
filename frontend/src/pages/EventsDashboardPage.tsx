@@ -39,7 +39,7 @@ export function EventsDashboardPage() {
       const data = hasActiveEventFilters(activeFilters)
         ? await eventsApi.search(activeFilters)
         : await eventsApi.listUpcoming();
-      setEvents(data);
+      setEvents(Array.isArray(data) ? data : []);
     } catch (error) {
       setErrorMessage(getApiErrorMessage(error, 'Failed to load events'));
     } finally {
