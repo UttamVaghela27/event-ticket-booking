@@ -12,15 +12,27 @@ interface EventCardProps {
   onBook: (event: EventItem) => void;
 }
 
+function getBookButtonState(event: EventItem, now: Date) {
+  const hasStarted = new Date(event.dateTime) <= now;
+  const isSoldOut = event.seatsAvailable <= 0;
+
+  if (hasStarted) {
+    return { label: 'Started', disabled: true, isSoldOut };
+  }
+  if (isSoldOut) {
+    return { label: 'Sold out', disabled: true, isSoldOut };
+  }
+  return { label: 'Book', disabled: false, isSoldOut };
+}
+
 /**
  * Displays an event summary card with availability status and Book trigger.
  */
 export function EventCard({ event, now = new Date(), onBook }: EventCardProps) {
-  const hasStarted = new Date(event.dateTime) <= now;
-  const isSoldOut = event.seatsAvailable <= 0;
-  const isDisabled = hasStarted || isSoldOut;
-
-  const buttonLabel = hasStarted ? 'Started' : isSoldOut ? 'Sold out' : 'Book';
+  const { label: buttonLabel, disabled: isDisabled, isSoldOut } = getBookButtonState(
+    event,
+    now,
+  );
 
   return (
     <article className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">

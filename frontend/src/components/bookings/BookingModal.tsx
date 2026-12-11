@@ -1,6 +1,7 @@
 import { FormEvent, useEffect, useState } from 'react';
 import { Minus, Plus, X } from 'lucide-react';
 import { EventItem } from '../../types/event.types';
+import { validateBookingTickets } from '../../utils/bookingValidation';
 import { formatCurrency } from '../../utils/formatters';
 
 interface BookingModalProps {
@@ -9,33 +10,6 @@ interface BookingModalProps {
   isSubmitting: boolean;
   onClose: () => void;
   onConfirm: (eventId: number, tickets: number) => Promise<void> | void;
-}
-
-function validateTickets(raw: string, maxSeats: number): { value: number | null; error: string | null } {
-  const trimmed = raw.trim();
-  if (!/^\d+$/.test(trimmed)) {
-    return {
-      value: null,
-      error: `Enter a whole number between 1 and ${maxSeats}`,
-    };
-  }
-
-  const num = Number(trimmed);
-  if (num < 1) {
-    return {
-      value: null,
-      error: `Enter a whole number between 1 and ${maxSeats}`,
-    };
-  }
-
-  if (num > maxSeats) {
-    return {
-      value: null,
-      error: `Cannot exceed ${maxSeats} available seats`,
-    };
-  }
-
-  return { value: num, error: null };
 }
 
 /**
@@ -48,16 +22,37 @@ export function BookingModal({
   onClose,
   onConfirm,
 }: BookingModalProps) {
+  if (!isOpen || !event) {
+    return null;
+  }
+
+  return (
+    <BookingModalDialog
+      key={event.id}
+      event={event}
+      isSubmitting={isSubmitting}
+      onClose={onClose}
+      onConfirm={onConfirm}
+    />
+  );
+}
+
+interface BookingModalDialogProps {
+  event: EventItem;
+  isSubmitting: boolean;
+  onClose: () => void;
+  onConfirm: (eventId: number, tickets: number) => Promise<void> | void;
+}
+
+function BookingModalDialog({
+  event,
+  isSubmitting,
+  onClose,
+  onConfirm,
+}: BookingModalDialogProps) {
   const [ticketInput, setTicketInput] = useState('1');
 
   useEffect(() => {
-    if (isOpen) {
-      setTicketInput('1');
-    }
-  }, [isOpen, event?.id]);
-
-  useEffect(() => {
-    if (!isOpen) return;
     function handleKeyDown(e: KeyboardEvent) {
       if (e.key === 'Escape' && !isSubmitting) {
         onClose();
@@ -65,18 +60,17 @@ export function BookingModal({
     }
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, isSubmitting, onClose]);
+  }, [isSubmitting, onClose]);
 
-  if (!isOpen || !event) {
-    return null;
-  }
-
-  const { value: validTickets, error } = validateTickets(ticketInput, event.seatsAvailable);
+  const { value: validTickets, error } = validateBookingTickets(
+    ticketInput,
+    event.seatsAvailable,
+  );
   const totalPrice = validTickets !== null ? validTickets * event.ticketPrice : 0;
 
   function adjustTickets(delta: number) {
     const current = validTickets ?? 1;
-    const next = Math.min(event!.seatsAvailable, Math.max(1, current + delta));
+    const next = Math.min(event.seatsAvailable, Math.max(1, current + delta));
     setTicketInput(String(next));
   }
 
@@ -85,7 +79,7 @@ export function BookingModal({
     if (validTickets === null || isSubmitting) {
       return;
     }
-    await onConfirm(event!.id, validTickets);
+    await onConfirm(event.id, validTickets);
   }
 
   return (
