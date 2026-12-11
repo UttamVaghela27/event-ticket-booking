@@ -20,6 +20,24 @@ function extractBearerToken(authHeader?: string): string | null {
   return token.length > 0 ? token : null;
 }
 
+function verifyJwtToken(token: string): AuthTokenPayload {
+  try {
+    const decoded = jwt.verify(token, env.JWT_SECRET);
+    const parsed = tokenPayloadSchema.safeParse(decoded);
+
+    if (!parsed.success) {
+      throw new UnauthorizedError('Invalid or expired token');
+    }
+
+    return parsed.data;
+  } catch (err) {
+    if (err instanceof UnauthorizedError) {
+      throw err;
+    }
+    throw new UnauthorizedError('Invalid or expired token');
+  }
+}
+
 /**
  * Verifies the Bearer JWT in the Authorization header and attaches the decoded user to req.user.
  */
@@ -29,22 +47,8 @@ export function authenticate(req: Request, _res: Response, next: NextFunction): 
     throw new UnauthorizedError('Authentication token is required');
   }
 
-  try {
-    const decoded = jwt.verify(token, env.JWT_SECRET);
-    const parsed = tokenPayloadSchema.safeParse(decoded);
-    if (!parsed.success) {
-      throw new UnauthorizedError('Invalid or expired token');
-    }
-
-    const user: AuthTokenPayload = parsed.data;
-    req.user = user;
-    next();
-  } catch (err) {
-    if (err instanceof UnauthorizedError) {
-      throw err;
-    }
-    throw new UnauthorizedError('Invalid or expired token');
-  }
+  req.user = verifyJwtToken(token);
+  next();
 }
 
 /**
