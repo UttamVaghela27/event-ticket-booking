@@ -9,9 +9,12 @@ export function createEventRouter(eventController: EventController): Router {
   const router = Router();
 
   router.use(authenticate);
+
+  // Authenticated read/search routes (registered before /:id routes)
   router.get('/', eventController.listUpcoming);
-  // Registered before any /:id route so "search" is never treated as an id parameter.
   router.get('/search', eventController.search);
+
+  // Admin-only management routes
   router.post('/', requireAdmin, eventController.create);
   router.put('/:id', requireAdmin, eventController.update);
   router.delete('/:id', requireAdmin, eventController.remove);

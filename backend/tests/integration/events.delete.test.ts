@@ -5,6 +5,7 @@ import {
   createAdminAndGetToken,
   createUserAndGetToken,
   resetDatabase,
+  seedEventInDb,
 } from '../helpers/auth.helper';
 
 describe('DELETE /api/events/:id', () => {
@@ -53,17 +54,7 @@ describe('DELETE /api/events/:id', () => {
 
   it('should return 204 and remove the event when caller is ADMIN', async () => {
     const adminToken = await createAdminAndGetToken();
-    const created = await prisma.event.create({
-      data: {
-        eventCode: 'DEL-1',
-        name: 'Deletable Event',
-        venue: 'Hall A',
-        category: 'theatre',
-        dateTime: new Date('2026-08-15T19:00:00.000Z'),
-        ticketPrice: 45,
-        seatsAvailable: 80,
-      },
-    });
+    const created = await seedEventInDb({ eventCode: 'DEL-1', name: 'Deletable Event' });
 
     const response = await request(app)
       .delete(`/api/events/${created.id}`)

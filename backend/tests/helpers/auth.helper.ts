@@ -57,3 +57,30 @@ export async function createAdminAndGetToken(
 
   return loginRes.body.token as string;
 }
+
+export interface SeedEventOverrides {
+  eventCode?: string;
+  name?: string;
+  venue?: string;
+  category?: string;
+  dateTime?: Date;
+  ticketPrice?: number;
+  seatsAvailable?: number;
+}
+
+/**
+ * Seeds a default upcoming event in the test database.
+ */
+export async function seedEventInDb(overrides: SeedEventOverrides = {}) {
+  return prisma.event.create({
+    data: {
+      eventCode: overrides.eventCode ?? 'EVT-DEFAULT',
+      name: overrides.name ?? 'Sample Event',
+      venue: overrides.venue ?? 'Sample Venue',
+      category: overrides.category ?? 'concert',
+      dateTime: overrides.dateTime ?? new Date('2026-08-01T18:00:00.000Z'),
+      ticketPrice: overrides.ticketPrice ?? 50,
+      seatsAvailable: overrides.seatsAvailable ?? 100,
+    },
+  });
+}
