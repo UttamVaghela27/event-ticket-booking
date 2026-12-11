@@ -1,5 +1,5 @@
 import bcrypt from 'bcrypt';
-import { Role } from '@prisma/client';
+import { Role, User } from '@prisma/client';
 import { ConflictError } from '../errors/AppError';
 import { IUserRepository } from '../repositories/user.repository';
 
@@ -38,11 +38,18 @@ export class AuthService {
       role: 'USER',
     });
 
+    return this.toPublicUser(created);
+  }
+
+  /**
+   * Strips sensitive persistence fields (such as passwordHash) before returning user data.
+   */
+  private toPublicUser(user: User): PublicUser {
     return {
-      id: created.id,
-      name: created.name,
-      email: created.email,
-      role: created.role,
+      id: user.id,
+      name: user.name,
+      email: user.email,
+      role: user.role,
     };
   }
 }
