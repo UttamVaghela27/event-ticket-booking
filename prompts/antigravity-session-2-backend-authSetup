@@ -1,0 +1,63 @@
+## Project Name
+
+event-ticket-booking
+
+## Conversation Name
+
+implement auth and test
+
+## AI Tool
+
+Google Antigravity
+
+### Prompt 2
+
+Context: Event Ticket Booking System (TDD Kata). Backend is in backend/
+(Node.js, TypeScript, Express, Prisma SQLite, Jest + Supertest, layered:
+routes -> controllers -> services -> repositories). The RED stage for
+AuthService.register is already committed (and GREEN/refactor if already
+done; check git log and the current test results first, and continue from
+the current state).
+
+Task: complete ALL remaining authentication work autonomously, in one
+run, strictly using TDD, without stopping to ask me between stages.
+
+Remaining scope:
+
+1. AuthService.register (finish GREEN + REFACTOR if not done).
+2. POST /api/auth/register: zod validation (name required, valid email,
+   password min 8), 201 with { id, name, email, role } and no
+   passwordHash, 400 invalid input, 409 duplicate email, 403 if role
+   'ADMIN' is sent, always creates USER.
+3. AuthService.login + POST /api/auth/login: JWT (1 day expiry, secret
+   from env JWT_SECRET), 200 { token, user }, 401 "Invalid credentials"
+   for wrong email or password.
+4. Middleware: authenticate (401 if missing/invalid token, attaches
+   user) and requireAdmin (403 if not ADMIN), with tests using a
+   protected test route.
+5. Admin seed script (npm run seed:admin) reading credentials from env,
+   with a test for the seeding logic.
+6. Update .env.example. Keep code clean, SOLID, with meaningful comments.
+
+Git workflow (very important):
+
+- For EACH behaviour (register endpoint, login service, login endpoint,
+  authenticate middleware, requireAdmin middleware, seed script) make
+  three SEPARATE commits in this order:
+  1. RED: failing tests only. Run npm test and confirm they fail.
+  2. GREEN: minimal implementation. Run npm test and confirm all pass.
+  3. REFACTOR: cleanup, tests still pass.
+- Commit message format (conventional commits), with this exact trailer
+  after a blank line:
+
+  test(auth): add failing tests for login endpoint (RED)
+
+  Co-authored-by: Antigravity <AI@users.noreply.github.com>
+
+- Never combine RED and GREEN in one commit. Never commit failing tests
+  together with implementation. Do NOT run git push.
+- Do not touch .env, \*.db or any secret in commits.
+
+At the end: run npm test and npm run test:coverage, and give me a
+summary of the commits made (git log --oneline) and the coverage result.
+Do not start events or bookings.
