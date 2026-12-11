@@ -12,6 +12,9 @@ export class EventService {
     private readonly clock: IClock = new SystemClock(),
   ) {}
 
+  /**
+   * Creates a new event after ensuring eventCode uniqueness.
+   */
   async createEvent(input: CreateEventData): Promise<Event> {
     const existing = await this.eventRepository.findByEventCode(input.eventCode);
     if (existing) {
@@ -21,6 +24,9 @@ export class EventService {
     return this.eventRepository.create(input);
   }
 
+  /**
+   * Lists events strictly after the current clock time, sorted chronologically.
+   */
   async listUpcomingEvents(): Promise<Event[]> {
     return this.eventRepository.findUpcoming(this.clock.now());
   }
