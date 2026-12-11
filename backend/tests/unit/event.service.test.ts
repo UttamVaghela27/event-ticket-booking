@@ -10,6 +10,7 @@ function createMockEventRepository(): jest.Mocked<IEventRepository> {
     findByEventCode: jest.fn(),
     create: jest.fn(),
     findUpcoming: jest.fn(),
+    search: jest.fn(),
   };
 }
 
@@ -74,6 +75,33 @@ describe('EventService', () => {
 
       expect(mockEventRepository.findUpcoming).toHaveBeenCalledWith(FIXED_NOW);
       expect(result).toEqual(upcoming);
+    });
+  });
+
+  describe('searchEvents', () => {
+    it('should enforce upcomingAfter using clock.now() when dateFrom is omitted', async () => {
+      mockEventRepository.search.mockResolvedValue([]);
+
+      await eventService.searchEvents({ name: 'rock', minPrice: 20 });
+
+      expect(mockEventRepository.search).toHaveBeenCalledWith({
+        name: 'rock',
+        minPrice: 20,
+        upcomingAfter: FIXED_NOW,
+      });
+    });
+
+    it('should allow past events by omitting upcomingAfter when dateFrom is explicitly provided', async () => {
+      const pastDate = new Date('2026-01-01T00:00:00.000Z');
+      mockEventRepository.search.mockResolvedValue([]);
+
+      await eventService.searchEvents({ dateFrom: pastDate, category: 'concert' });
+
+      expect(mockEventRepository.search).toHaveBeenCalledWith({
+        dateFrom: pastDate,
+        category: 'concert',
+        upcomingAfter: undefined,
+      });
     });
   });
 });
