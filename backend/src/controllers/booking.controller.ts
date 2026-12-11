@@ -27,6 +27,15 @@ export class BookingController {
     res.status(201).json(booking);
   };
 
+  /**
+   * Handles GET /api/bookings/me for authenticated users.
+   */
+  getMyBookings = async (req: Request, res: Response): Promise<void> => {
+    const userId = this.getAuthenticatedUserId(req);
+    const bookings = await this.bookingService.getUserBookings(userId);
+    res.status(200).json(bookings);
+  };
+
   private getAuthenticatedUserId(req: Request): number {
     if (!req.user) {
       throw new UnauthorizedError('Authentication required');

@@ -1,5 +1,5 @@
 import { Booking } from '@prisma/client';
-import { IBookingRepository } from '../repositories/booking.repository';
+import { BookingWithEvent, IBookingRepository } from '../repositories/booking.repository';
 import { IClock, SystemClock } from '../utils/clock';
 
 export interface BookTicketsInput {
@@ -25,5 +25,12 @@ export class BookingService {
       ...input,
       now: this.clock.now(),
     });
+  }
+
+  /**
+   * Returns all bookings for a user ordered newest first with basic event info.
+   */
+  async getUserBookings(userId: number): Promise<BookingWithEvent[]> {
+    return this.bookingRepository.findByUserIdWithEvent(userId);
   }
 }

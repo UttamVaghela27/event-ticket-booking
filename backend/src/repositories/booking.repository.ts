@@ -13,11 +13,23 @@ export interface BookTicketsParams {
   now: Date;
 }
 
+export interface BookingEventSummary {
+  eventCode: string;
+  name: string;
+  venue: string;
+  dateTime: Date;
+}
+
+export type BookingWithEvent = Booking & {
+  event: BookingEventSummary;
+};
+
 /**
  * Persistence abstraction for bookings and atomic ticket transactions.
  */
 export interface IBookingRepository {
   bookTicketsAtomically(params: BookTicketsParams): Promise<Booking>;
+  findByUserIdWithEvent(userId: number): Promise<BookingWithEvent[]>;
 }
 
 /**
@@ -85,5 +97,22 @@ export class PrismaBookingRepository implements IBookingRepository {
 
   private calculateTotalPrice(ticketPrice: number, tickets: number): number {
     return Math.round(ticketPrice * tickets * 100) / 100;
+  }
+
+  async findByUserIdWithEvent(userId: number): Promise<BookingWithEvent[]> {
+    return this.db.booking.findMany({
+      where: { userId },
+      orderBy: [{ bookedAt: 'desc' }, { id: 'desc' }],
+      include: {
+        event: {
+          select: {
+            eventCode: true,
+            name: true,
+            venue: true,
+            dateTime: true,
+          },
+        },
+      },
+    });
   }
 }

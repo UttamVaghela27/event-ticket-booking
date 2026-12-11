@@ -10,6 +10,7 @@ import { PrismaEventRepository } from './repositories/event.repository';
 import { PrismaHealthRepository } from './repositories/health.repository';
 import { PrismaUserRepository } from './repositories/user.repository';
 import { createAuthRouter } from './routes/auth.routes';
+import { createBookingRouter } from './routes/booking.routes';
 import { createEventRouter } from './routes/event.routes';
 import { createHealthRouter } from './routes/health.routes';
 import { AuthService } from './services/auth.service';
@@ -52,6 +53,7 @@ export function createApp(options: AppOptions = {}): Express {
   app.use('/health', createHealthRouter(healthController));
   app.use('/api/auth', createAuthRouter(authController));
   app.use('/api/events', createEventRouter(eventController, bookingController));
+  app.use('/api/bookings', createBookingRouter(bookingController));
 
   app.use(errorHandler);
 
