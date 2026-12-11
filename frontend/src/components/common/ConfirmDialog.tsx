@@ -15,7 +15,7 @@ interface ConfirmDialogProps {
 }
 
 /**
- * Reusable accessible confirmation dialog replacing native window.confirm().
+ * Reusable accessible dark-glass confirmation dialog replacing native window.confirm().
  */
 export function ConfirmDialog({
   isOpen,
@@ -45,23 +45,23 @@ export function ConfirmDialog({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="confirm-dialog-title"
-        className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-xl"
+        className="w-full max-w-md rounded-2xl border border-white/15 bg-slate-900/95 p-6 shadow-[0_12px_48px_rgba(0,0,0,0.75)] backdrop-blur-xl"
       >
         <div className="flex items-start justify-between gap-4">
           <div className="flex items-start gap-3">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-rose-50 text-rose-600">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-rose-500/30 bg-rose-500/15 text-rose-400">
               <AlertTriangle className="h-5 w-5" aria-hidden="true" />
             </span>
             <div>
-              <h2 id="confirm-dialog-title" className="text-lg font-bold text-slate-900">
+              <h2 id="confirm-dialog-title" className="text-lg font-bold text-white">
                 {title}
               </h2>
-              <p className="mt-1 text-sm text-slate-600">{description}</p>
+              <p className="mt-1 text-sm text-slate-300">{description}</p>
             </div>
           </div>
 
@@ -70,7 +70,7 @@ export function ConfirmDialog({
             onClick={onClose}
             disabled={isSubmitting}
             aria-label="Close confirmation dialog"
-            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            className="rounded-lg p-1.5 text-slate-400 transition hover:bg-white/10 hover:text-white focus:outline-none focus:ring-2 focus:ring-cyan-400"
           >
             <X className="h-5 w-5" aria-hidden="true" />
           </button>
@@ -79,7 +79,7 @@ export function ConfirmDialog({
         {errorMessage && (
           <div
             role="alert"
-            className="mt-4 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-sm font-medium text-rose-800"
+            className="mt-4 rounded-xl border border-rose-500/40 bg-rose-500/15 px-3.5 py-2.5 text-sm font-medium text-rose-200"
           >
             {errorMessage}
           </div>
@@ -90,7 +90,7 @@ export function ConfirmDialog({
             type="button"
             onClick={onClose}
             disabled={isSubmitting}
-            className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            className="rounded-xl border border-white/15 bg-white/[0.04] px-4 py-2 text-sm font-medium text-slate-200 transition hover:bg-white/10 focus:outline-none focus:ring-2 focus:ring-cyan-400"
           >
             {cancelLabel}
           </button>
@@ -98,10 +98,10 @@ export function ConfirmDialog({
             type="button"
             onClick={() => void onConfirm()}
             disabled={isSubmitting}
-            className={`rounded-xl px-4 py-2 text-sm font-semibold text-white shadow-sm focus:outline-none focus:ring-2 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-55 ${
+            className={`rounded-xl px-4 py-2 text-sm font-semibold text-white shadow-sm transition focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-slate-950 disabled:cursor-not-allowed disabled:opacity-55 ${
               variant === 'danger'
-                ? 'bg-rose-600 hover:bg-rose-700 focus:ring-rose-500'
-                : 'bg-indigo-600 hover:bg-indigo-700 focus:ring-indigo-500'
+                ? 'bg-gradient-to-r from-rose-500 to-pink-600 hover:brightness-110 focus:ring-rose-400'
+                : 'bg-gradient-to-r from-violet-500 to-cyan-500 hover:brightness-110 focus:ring-cyan-400'
             }`}
           >
             {isSubmitting ? 'Processing...' : confirmLabel}

@@ -3,7 +3,9 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { bookingsApi } from '../../api/bookings.api';
+import { AUTH_TOKEN_KEY, AUTH_USER_KEY } from '../../api/client';
 import { eventsApi } from '../../api/events.api';
+import { AuthProvider } from '../../context/AuthContext';
 import { ToastProvider } from '../../context/ToastContext';
 import { EventItem } from '../../types/event.types';
 import { EventsDashboardPage } from '../EventsDashboardPage';
@@ -44,11 +46,19 @@ const sampleEvents: EventItem[] = [
   },
 ];
 
-function renderDashboard() {
+function renderDashboard(role: 'USER' | 'ADMIN' = 'USER') {
+  localStorage.setItem(AUTH_TOKEN_KEY, 'test-token');
+  localStorage.setItem(
+    AUTH_USER_KEY,
+    JSON.stringify({ id: 1, name: 'Test User', email: 'test@example.com', role }),
+  );
+
   return render(
     <MemoryRouter>
       <ToastProvider>
-        <EventsDashboardPage />
+        <AuthProvider>
+          <EventsDashboardPage />
+        </AuthProvider>
       </ToastProvider>
     </MemoryRouter>,
   );
@@ -57,6 +67,7 @@ function renderDashboard() {
 describe('EventsDashboardPage', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    localStorage.clear();
   });
 
   it('loads upcoming events, supports debounced search + clear, and refreshes seats after booking', async () => {
@@ -79,9 +90,11 @@ describe('EventsDashboardPage', () => {
       totalPrice: 80,
       bookedAt: '2026-12-11T10:00:00.000Z',
       status: 'CONFIRMED',
+      ticketToken: 'uuid-99',
+      checkedInAt: null,
     });
 
-    renderDashboard();
+    renderDashboard('USER');
 
     expect(await screen.findByText('Jazz Night')).toBeInTheDocument();
     expect(screen.getByText('Sold Out Match')).toBeInTheDocument();
@@ -118,10 +131,20 @@ describe('EventsDashboardPage', () => {
     expect(await screen.findByText(/10 seats left/i)).toBeInTheDocument();
   });
 
+  it('hides Book buttons and shows Admin view badges for ADMIN users', async () => {
+    vi.mocked(eventsApi.listUpcoming).mockResolvedValue(sampleEvents);
+
+    renderDashboard('ADMIN');
+
+    expect(await screen.findByText('Jazz Night')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^book$/i })).not.toBeInTheDocument();
+    expect(screen.getAllByText(/admin view/i)).toHaveLength(2);
+  });
+
   it('displays error state when loading events fails', async () => {
     vi.mocked(eventsApi.listUpcoming).mockRejectedValue(new Error('Network down'));
 
-    renderDashboard();
+    renderDashboard('USER');
 
     expect(await screen.findByRole('alert')).toHaveTextContent(/network down/i);
   });

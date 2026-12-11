@@ -27,12 +27,15 @@ export function formatEventDateTime(isoDateTime: string): string {
 }
 
 const CATEGORY_STYLES: Record<EventCategory, string> = {
-  concert: 'bg-violet-100 text-violet-800 border-violet-200',
-  conference: 'bg-sky-100 text-sky-800 border-sky-200',
-  sports: 'bg-emerald-100 text-emerald-800 border-emerald-200',
-  theatre: 'bg-amber-100 text-amber-800 border-amber-200',
+  concert: 'border-fuchsia-400/35 bg-fuchsia-500/15 text-fuchsia-300',
+  conference: 'border-cyan-400/35 bg-cyan-500/15 text-cyan-300',
+  sports: 'border-emerald-400/35 bg-emerald-500/15 text-emerald-300',
+  theatre: 'border-amber-400/35 bg-amber-500/15 text-amber-300',
 };
 
-export function getCategoryBadgeClass(category: EventCategory): string {
-  return CATEGORY_STYLES[category] ?? 'bg-slate-100 text-slate-800 border-slate-200';
+export function getCategoryBadgeClass(category: EventCategory | string): string {
+  return (
+    CATEGORY_STYLES[category as EventCategory] ??
+    'border-white/15 bg-white/10 text-slate-200'
+  );
 }

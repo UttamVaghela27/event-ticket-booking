@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { AlertCircle, CalendarX2, RefreshCw } from 'lucide-react';
+import { AlertCircle, CalendarX2, RefreshCw, Sparkles } from 'lucide-react';
 import { bookingsApi } from '../api/bookings.api';
 import { getApiErrorMessage } from '../api/client';
 import { eventsApi } from '../api/events.api';
@@ -11,15 +11,18 @@ import {
   hasActiveEventFilters,
 } from '../components/events/EventSearchBar';
 import { EventSkeletonGrid } from '../components/events/EventSkeletonGrid';
+import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { useDebouncedValue } from '../hooks/useDebouncedValue';
 import { EventItem, EventSearchFilters } from '../types/event.types';
 
 /**
- * Main events discovery dashboard with debounced multi-filter search and modal booking.
+ * Main events discovery dashboard with gradient hero, debounced multi-filter search, and modal booking.
  */
 export function EventsDashboardPage() {
+  const { user } = useAuth();
   const { showToast } = useToast();
+  const isAdmin = user?.role === 'ADMIN';
 
   const [filters, setFilters] = useState<EventSearchFilters>(EMPTY_EVENT_FILTERS);
   const debouncedFilters = useDebouncedValue(filters, 300);
@@ -76,19 +79,27 @@ export function EventsDashboardPage() {
 
   return (
     <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-      <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight text-slate-900">Upcoming Events</h1>
-          <p className="mt-1 text-sm text-slate-600">
-            Browse live concerts, conferences, sports matches, and theatre performances.
-          </p>
+      <section className="relative mb-8 overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br from-violet-950/70 via-slate-900/90 to-cyan-950/60 p-6 shadow-[0_12px_40px_rgba(0,0,0,0.45)] backdrop-blur-xl sm:p-8">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div className="max-w-2xl">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-cyan-400/30 bg-cyan-500/10 px-3 py-1 text-xs font-semibold text-cyan-300">
+              <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Live Experiences</span>
+            </span>
+            <h1 className="mt-3 bg-gradient-to-r from-white via-violet-100 to-cyan-200 bg-clip-text text-3xl font-bold tracking-tight text-transparent sm:text-4xl">
+              Upcoming Events
+            </h1>
+            <p className="mt-2 text-sm text-slate-300 sm:text-base">
+              Discover live concerts, conferences, sports clashes, and theatre nights with instant QR entry passes.
+            </p>
+          </div>
+          {!isLoading && !errorMessage && (
+            <span className="rounded-full border border-violet-400/30 bg-violet-500/15 px-3.5 py-1.5 text-xs font-semibold text-violet-200">
+              {events.length} {events.length === 1 ? 'event' : 'events'} available
+            </span>
+          )}
         </div>
-        {!isLoading && !errorMessage && (
-          <span className="rounded-full bg-indigo-50 px-3 py-1 text-xs font-semibold text-indigo-700">
-            {events.length} {events.length === 1 ? 'event' : 'events'} found
-          </span>
-        )}
-      </div>
+      </section>
 
       <div className="mb-8">
         <EventSearchBar
@@ -103,25 +114,25 @@ export function EventsDashboardPage() {
       ) : errorMessage ? (
         <section
           role="alert"
-          className="flex flex-col items-center justify-center rounded-2xl border border-rose-200 bg-rose-50 px-6 py-12 text-center"
+          className="flex flex-col items-center justify-center rounded-2xl border border-rose-500/30 bg-rose-500/10 px-6 py-12 text-center backdrop-blur-xl"
         >
-          <AlertCircle className="h-10 w-10 text-rose-600" aria-hidden="true" />
-          <h2 className="mt-3 text-lg font-semibold text-rose-900">Unable to load events</h2>
-          <p className="mt-1 text-sm text-rose-700">{errorMessage}</p>
+          <AlertCircle className="h-10 w-10 text-rose-400" aria-hidden="true" />
+          <h2 className="mt-3 text-lg font-semibold text-white">Unable to load events</h2>
+          <p className="mt-1 text-sm text-rose-200">{errorMessage}</p>
           <button
             type="button"
             onClick={() => void fetchEvents(debouncedFilters)}
-            className="mt-5 inline-flex items-center gap-2 rounded-xl bg-rose-600 px-4 py-2 text-sm font-semibold text-white hover:bg-rose-700 focus:outline-none focus:ring-2 focus:ring-rose-500 focus:ring-offset-2"
+            className="mt-5 inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-rose-500 to-pink-600 px-4 py-2 text-sm font-semibold text-white hover:brightness-110 focus:outline-none focus:ring-2 focus:ring-rose-400"
           >
             <RefreshCw className="h-4 w-4" aria-hidden="true" />
             <span>Try again</span>
           </button>
         </section>
       ) : events.length === 0 ? (
-        <section className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-16 text-center">
+        <section className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-white/15 bg-white/[0.03] px-6 py-16 text-center backdrop-blur-xl">
           <CalendarX2 className="h-10 w-10 text-slate-400" aria-hidden="true" />
-          <h2 className="mt-3 text-lg font-semibold text-slate-900">No events match your view</h2>
-          <p className="mt-1 max-w-md text-sm text-slate-600">
+          <h2 className="mt-3 text-lg font-semibold text-white">No events match your view</h2>
+          <p className="mt-1 max-w-md text-sm text-slate-400">
             {hasActiveEventFilters(filters)
               ? 'Try adjusting or clearing your search filters to see more upcoming events.'
               : 'There are no upcoming events scheduled right now. Check back soon!'}
@@ -130,7 +141,7 @@ export function EventsDashboardPage() {
             <button
               type="button"
               onClick={handleClearFilters}
-              className="mt-5 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              className="mt-5 rounded-xl bg-gradient-to-r from-violet-500 to-cyan-500 px-4 py-2 text-sm font-semibold text-white hover:brightness-110 focus:outline-none focus:ring-2 focus:ring-cyan-400"
             >
               Clear all filters
             </button>
@@ -142,19 +153,22 @@ export function EventsDashboardPage() {
             <EventCard
               key={event.id}
               event={event}
+              isAdmin={isAdmin}
               onBook={(picked) => setSelectedEvent(picked)}
             />
           ))}
         </section>
       )}
 
-      <BookingModal
-        event={selectedEvent}
-        isOpen={Boolean(selectedEvent)}
-        isSubmitting={isBookingSubmitting}
-        onClose={() => setSelectedEvent(null)}
-        onConfirm={handleConfirmBooking}
-      />
+      {!isAdmin && (
+        <BookingModal
+          event={selectedEvent}
+          isOpen={Boolean(selectedEvent)}
+          isSubmitting={isBookingSubmitting}
+          onClose={() => setSelectedEvent(null)}
+          onConfirm={handleConfirmBooking}
+        />
+      )}
     </main>
   );
 }
