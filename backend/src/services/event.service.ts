@@ -31,11 +31,7 @@ export class EventService {
    * Creates a new event after ensuring eventCode uniqueness.
    */
   async createEvent(input: CreateEventData): Promise<Event> {
-    const existing = await this.eventRepository.findByEventCode(input.eventCode);
-    if (existing) {
-      throw new ConflictError(`Event with eventCode "${input.eventCode}" already exists`);
-    }
-
+    await this.ensureUniqueEventCode(input.eventCode);
     return this.eventRepository.create(input);
   }
 
@@ -63,10 +59,7 @@ export class EventService {
     await this.ensureEventExists(id);
 
     if (input.eventCode) {
-      const existingByCode = await this.eventRepository.findByEventCode(input.eventCode);
-      if (existingByCode && existingByCode.id !== id) {
-        throw new ConflictError(`Event with eventCode "${input.eventCode}" already exists`);
-      }
+      await this.ensureUniqueEventCode(input.eventCode, id);
     }
 
     return this.eventRepository.update(id, input);
@@ -86,6 +79,16 @@ export class EventService {
   async addSeats(id: number, seats: number): Promise<Event> {
     await this.ensureEventExists(id);
     return this.eventRepository.incrementSeats(id, seats);
+  }
+
+  private async ensureUniqueEventCode(
+    eventCode: string,
+    excludeEventId?: number,
+  ): Promise<void> {
+    const existing = await this.eventRepository.findByEventCode(eventCode);
+    if (existing && existing.id !== excludeEventId) {
+      throw new ConflictError(`Event with eventCode "${eventCode}" already exists`);
+    }
   }
 
   private async ensureEventExists(id: number): Promise<Event> {

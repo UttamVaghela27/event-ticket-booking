@@ -5,6 +5,7 @@ import {
   createAdminAndGetToken,
   createUserAndGetToken,
   resetDatabase,
+  seedEventInDb,
 } from '../helpers/auth.helper';
 
 describe('PUT /api/events/:id', () => {
@@ -45,17 +46,7 @@ describe('PUT /api/events/:id', () => {
 
   it('should return 400 when setting negative seatsAvailable, invalid id, or invalid fields', async () => {
     const adminToken = await createAdminAndGetToken();
-    const created = await prisma.event.create({
-      data: {
-        eventCode: 'EVT-1',
-        name: 'Concert One',
-        venue: 'Hall One',
-        category: 'concert',
-        dateTime: new Date('2026-08-01T18:00:00.000Z'),
-        ticketPrice: 50,
-        seatsAvailable: 100,
-      },
-    });
+    const created = await seedEventInDb({ eventCode: 'EVT-1' });
 
     const negativeSeats = await request(app)
       .put(`/api/events/${created.id}`)
@@ -78,28 +69,8 @@ describe('PUT /api/events/:id', () => {
 
   it('should return 409 when changing eventCode to one used by another event', async () => {
     const adminToken = await createAdminAndGetToken();
-    const first = await prisma.event.create({
-      data: {
-        eventCode: 'EVT-1',
-        name: 'Concert One',
-        venue: 'Hall One',
-        category: 'concert',
-        dateTime: new Date('2026-08-01T18:00:00.000Z'),
-        ticketPrice: 50,
-        seatsAvailable: 100,
-      },
-    });
-    await prisma.event.create({
-      data: {
-        eventCode: 'EVT-2',
-        name: 'Concert Two',
-        venue: 'Hall Two',
-        category: 'concert',
-        dateTime: new Date('2026-08-02T18:00:00.000Z'),
-        ticketPrice: 60,
-        seatsAvailable: 120,
-      },
-    });
+    const first = await seedEventInDb({ eventCode: 'EVT-1' });
+    await seedEventInDb({ eventCode: 'EVT-2', name: 'Concert Two' });
 
     const response = await request(app)
       .put(`/api/events/${first.id}`)
@@ -112,16 +83,10 @@ describe('PUT /api/events/:id', () => {
 
   it('should return 200 and update event details including keeping own eventCode', async () => {
     const adminToken = await createAdminAndGetToken();
-    const created = await prisma.event.create({
-      data: {
-        eventCode: 'EVT-1',
-        name: 'Concert One',
-        venue: 'Hall One',
-        category: 'concert',
-        dateTime: new Date('2026-08-01T18:00:00.000Z'),
-        ticketPrice: 50,
-        seatsAvailable: 100,
-      },
+    const created = await seedEventInDb({
+      eventCode: 'EVT-1',
+      name: 'Concert One',
+      venue: 'Hall One',
     });
 
     const response = await request(app)
