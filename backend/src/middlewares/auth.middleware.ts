@@ -1,32 +1,48 @@
 import { NextFunction, Request, Response } from 'express';
 import jwt from 'jsonwebtoken';
+import { z } from 'zod';
 import { env } from '../config/env';
 import { UnauthorizedError } from '../errors/AppError';
 import { AuthTokenPayload } from '../services/auth.service';
+
+const tokenPayloadSchema = z.object({
+  userId: z.number().int().positive(),
+  email: z.string().email(),
+  role: z.enum(['USER', 'ADMIN']),
+});
+
+function extractBearerToken(authHeader?: string): string | null {
+  if (!authHeader || !authHeader.startsWith('Bearer ')) {
+    return null;
+  }
+
+  const token = authHeader.slice('Bearer '.length).trim();
+  return token.length > 0 ? token : null;
+}
 
 /**
  * Verifies the Bearer JWT in the Authorization header and attaches the decoded user to req.user.
  */
 export function authenticate(req: Request, _res: Response, next: NextFunction): void {
-  const authHeader = req.headers.authorization;
-  if (!authHeader || !authHeader.startsWith('Bearer ')) {
-    throw new UnauthorizedError('Authentication token is required');
-  }
-
-  const token = authHeader.slice('Bearer '.length).trim();
+  const token = extractBearerToken(req.headers.authorization);
   if (!token) {
     throw new UnauthorizedError('Authentication token is required');
   }
 
   try {
-    const decoded = jwt.verify(token, env.JWT_SECRET) as AuthTokenPayload;
-    req.user = {
-      userId: decoded.userId,
-      email: decoded.email,
-      role: decoded.role,
-    };
+    const decoded = jwt.verify(token, env.JWT_SECRET);
+    const parsed = tokenPayloadSchema.safeParse(decoded);
+    if (!parsed.success) {
+      throw new UnauthorizedError('Invalid or expired token');
+    }
+
+    const user: AuthTokenPayload = parsed.data;
+    req.user = user;
     next();
-  } catch {
+  } catch (err) {
+    if (err instanceof UnauthorizedError) {
+      throw err;
+    }
     throw new UnauthorizedError('Invalid or expired token');
   }
 }
