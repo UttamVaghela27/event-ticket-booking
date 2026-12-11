@@ -5,6 +5,7 @@ import { AUTH_TOKEN_KEY, AUTH_USER_KEY } from '../../../api/client';
 import { AuthProvider } from '../../../context/AuthContext';
 import { ToastProvider } from '../../../context/ToastContext';
 import { NotFoundPage } from '../../../pages/NotFoundPage';
+import { Navbar } from '../../layout/Navbar';
 import { AdminRoute } from '../AdminRoute';
 
 function renderWithAuth(
@@ -20,6 +21,7 @@ function renderWithAuth(
     <MemoryRouter initialEntries={[initialPath]}>
       <ToastProvider>
         <AuthProvider>
+          <Navbar />
           <Routes>
             <Route path="/login" element={<div>Login Page</div>} />
             <Route path="/" element={<div>Home Dashboard</div>} />
@@ -92,5 +94,26 @@ describe('AdminRoute and NotFoundPage', () => {
 
     expect(await screen.findByText(/session expired/i)).toBeInTheDocument();
     expect(screen.getByText('Login Page')).toBeInTheDocument();
+  });
+
+  it('shows Admin navbar link only for ADMIN users', () => {
+    const { unmount } = renderWithAuth('/', {
+      id: 2,
+      name: 'Regular User',
+      email: 'user@example.com',
+      role: 'USER',
+    });
+    expect(screen.getByRole('link', { name: /my bookings/i })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /admin/i })).not.toBeInTheDocument();
+    unmount();
+
+    localStorage.clear();
+    renderWithAuth('/', {
+      id: 1,
+      name: 'Admin User',
+      email: 'admin@example.com',
+      role: 'ADMIN',
+    });
+    expect(screen.getByRole('link', { name: /admin/i })).toBeInTheDocument();
   });
 });
