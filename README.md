@@ -3,7 +3,7 @@
 Full-stack Event Ticket Booking application built with strict Test-Driven Development (TDD).
 
 - **Backend (`backend/`)**: Node.js, TypeScript, Express 5, Prisma ORM (SQLite), Zod, JWT, bcrypt, Jest + Supertest.
-- **Frontend (`frontend/`)**: React 19, Vite, TypeScript, Tailwind CSS v4, React Router, Axios, Vitest + React Testing Library.
+- **Frontend (`frontend/`)**: React 19, Vite, TypeScript, Tailwind CSS v4, React Router, Axios, `qrcode.react`, `html5-qrcode`, Vitest + React Testing Library.
 
 ## Quick Start
 
@@ -15,7 +15,7 @@ npm install
 cp .env.example .env   # On Windows PowerShell: Copy-Item .env.example .env
 npx prisma migrate dev
 npm run seed:admin     # Creates the ADMIN account using ADMIN_* values in backend/.env
-npm run seed:demo      # Optional: seeds 4 upcoming events + 1 past event for demos/screenshots
+npm run seed:demo      # Optional: seeds 7 upcoming events + 1 past event for demos/screenshots
 npm run dev            # Starts API server at http://localhost:3000
 ```
 
@@ -29,8 +29,8 @@ npm run dev            # Starts SPA at http://localhost:5173
 ```
 
 Open [http://localhost:5173](http://localhost:5173) in your browser:
-- **Regular user flow**: Click **Create account** to register a `USER` account, sign in, browse/search upcoming events, book tickets, and cancel upcoming bookings on **My Bookings** (`/my-bookings`).
-- **Admin flow**: Sign in using the `ADMIN_EMAIL` and `ADMIN_PASSWORD` configured in `backend/.env` to access the **Admin** (`/admin`) console for creating, editing, deleting events, and adding seats.
+- **Regular user flow**: Click **Create account** to register a `USER` account, sign in, browse/search upcoming events, book tickets, inspect passes on **My Bookings** (`/my-bookings`) or **Ticket Details** (`/tickets/:id` with scannable QR code & PNG download), and cancel upcoming bookings.
+- **Admin flow**: Sign in using the `ADMIN_EMAIL` and `ADMIN_PASSWORD` configured in `backend/.env` to manage events on **Admin** (`/admin`) or scan/paste QR tokens on **Verify** (`/admin/verify`) (`ADMIN` accounts are blocked from booking tickets).
 
 ## Running Tests & Builds
 

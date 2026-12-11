@@ -24,7 +24,16 @@ Update `JWT_SECRET` and `ADMIN_*` credentials in `.env` (never commit `.env` or 
   ```bash
   npm run seed:demo
   ```
-  Idempotently creates 4 upcoming demo events (across `concert`, `conference`, `sports`, `theatre`, including one sold-out event) and 1 past event for UI testing and screenshots.
+  Idempotently creates 7 upcoming demo events (across `concert`, `conference`, `sports`, `theatre`, including one sold-out event) and 1 past event for UI testing and screenshots.
+
+## Key API Endpoints
+
+- `POST /api/auth/register`, `POST /api/auth/login` — User registration (`USER` only) & JWT login
+- `GET /api/events`, `GET /api/events/search` — Upcoming events & combinable search filters (`authenticate`)
+- `POST /api/events`, `PUT /api/events/:id`, `DELETE /api/events/:id`, `POST /api/events/:id/add-seats` — Admin event management (`authenticate`, `requireAdmin`)
+- `POST /api/events/:id/book` — Atomic ticket booking (`USER` only; `ADMIN` returns `403`), generates unique `ticketToken`
+- `GET /api/bookings/me`, `GET /api/bookings/:id`, `POST /api/bookings/:id/cancel` — Owner-only bookings (`ticketToken` returned only for `CONFIRMED`) and cancellation
+- `POST /api/tickets/verify` — Admin gate verification (`requireAdmin`), returning `ALLOWED`, `ALREADY_USED`, `CANCELLED`, `INVALID`, or `NOT_FOUND`
 
 ## Scripts
 
