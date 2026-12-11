@@ -13,3 +13,13 @@ export const registerSchema = z.object({
 });
 
 export type RegisterBody = z.infer<typeof registerSchema>;
+
+/**
+ * Validation schema for user login.
+ */
+export const loginSchema = z.object({
+  email: z.string({ required_error: 'Email is required' }).trim().email('Valid email is required'),
+  password: z.string({ required_error: 'Password is required' }).min(1, 'Password is required'),
+});
+
+export type LoginBody = z.infer<typeof loginSchema>;
