@@ -13,6 +13,15 @@ export class AppError extends Error {
 }
 
 /**
+ * Error thrown when authentication is missing or invalid (HTTP 401).
+ */
+export class UnauthorizedError extends AppError {
+  constructor(message = 'Unauthorized') {
+    super(message, 401);
+  }
+}
+
+/**
  * Error thrown when a caller lacks permission for the requested action (HTTP 403).
  */
 export class ForbiddenError extends AppError {
