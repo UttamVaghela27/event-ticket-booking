@@ -66,10 +66,13 @@ export class EventService {
   }
 
   /**
-   * Deletes an event after verifying it exists.
+   * Deletes an event after verifying it exists and has no bookings.
    */
   async deleteEvent(id: number): Promise<void> {
     await this.ensureEventExists(id);
+    if (await this.eventRepository.hasBookings(id)) {
+      throw new ConflictError('Cannot delete event that has existing bookings');
+    }
     await this.eventRepository.delete(id);
   }
 

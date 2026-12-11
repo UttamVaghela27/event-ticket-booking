@@ -38,6 +38,7 @@ export interface IEventRepository {
   update(id: number, data: UpdateEventData): Promise<Event>;
   delete(id: number): Promise<void>;
   incrementSeats(id: number, seats: number): Promise<Event>;
+  hasBookings(eventId: number): Promise<boolean>;
 }
 
 /**
@@ -88,6 +89,14 @@ export class PrismaEventRepository implements IEventRepository {
       where: { id },
       data: { seatsAvailable: { increment: seats } },
     });
+  }
+
+  async hasBookings(eventId: number): Promise<boolean> {
+    const existingBooking = await this.db.booking.findFirst({
+      where: { eventId },
+      select: { id: true },
+    });
+    return existingBooking !== null;
   }
 
   private buildSearchWhere(criteria: EventSearchCriteria): Prisma.EventWhereInput {
