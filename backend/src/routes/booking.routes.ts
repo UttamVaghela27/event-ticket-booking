@@ -10,6 +10,7 @@ export function createBookingRouter(bookingController: BookingController): Route
 
   router.use(authenticate);
   router.get('/me', bookingController.getMyBookings);
+  router.post('/:id/cancel', bookingController.cancel);
 
   return router;
 }

@@ -8,6 +8,11 @@ export interface BookTicketsInput {
   tickets: number;
 }
 
+export interface CancelBookingInput {
+  userId: number;
+  bookingId: number;
+}
+
 /**
  * Business logic for ticket bookings and cancellations.
  */
@@ -32,5 +37,15 @@ export class BookingService {
    */
   async getUserBookings(userId: number): Promise<BookingWithEvent[]> {
     return this.bookingRepository.findByUserIdWithEvent(userId);
+  }
+
+  /**
+   * Cancels a user's confirmed booking before the event starts and returns seats atomically.
+   */
+  async cancelBooking(input: CancelBookingInput): Promise<Booking> {
+    return this.bookingRepository.cancelAtomically({
+      ...input,
+      now: this.clock.now(),
+    });
   }
 }

@@ -14,3 +14,14 @@ export const bookTicketsSchema = z.object({
 });
 
 export type BookTicketsBody = z.infer<typeof bookTicketsSchema>;
+
+/**
+ * Validation schema for booking :id route parameter.
+ */
+export const bookingIdParamSchema = z.object({
+  id: z
+    .string()
+    .regex(/^\d+$/, 'Booking id must be a positive integer')
+    .transform(Number)
+    .refine((n) => n > 0, 'Booking id must be a positive integer'),
+});

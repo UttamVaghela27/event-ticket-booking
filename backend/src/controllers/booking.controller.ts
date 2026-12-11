@@ -1,7 +1,7 @@
 import { Request, Response } from 'express';
 import { UnauthorizedError } from '../errors/AppError';
 import { BookingService } from '../services/booking.service';
-import { bookTicketsSchema } from '../validators/booking.validator';
+import { bookingIdParamSchema, bookTicketsSchema } from '../validators/booking.validator';
 import { eventIdParamSchema } from '../validators/event.validator';
 
 /**
@@ -34,6 +34,17 @@ export class BookingController {
     const userId = this.getAuthenticatedUserId(req);
     const bookings = await this.bookingService.getUserBookings(userId);
     res.status(200).json(bookings);
+  };
+
+  /**
+   * Handles POST /api/bookings/:id/cancel for the booking owner.
+   */
+  cancel = async (req: Request, res: Response): Promise<void> => {
+    const userId = this.getAuthenticatedUserId(req);
+    const { id: bookingId } = bookingIdParamSchema.parse(req.params);
+
+    const cancelled = await this.bookingService.cancelBooking({ userId, bookingId });
+    res.status(200).json(cancelled);
   };
 
   private getAuthenticatedUserId(req: Request): number {
