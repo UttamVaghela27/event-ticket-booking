@@ -12,6 +12,7 @@ describe('EventService - createEvent', () => {
     mockEventRepository = {
       findByEventCode: jest.fn(),
       create: jest.fn(),
+      findUpcoming: jest.fn(),
     };
     fixedClock = {
       now: () => new Date('2026-06-01T12:00:00.000Z'),
@@ -55,5 +56,37 @@ describe('EventService - createEvent', () => {
 
     await expect(eventService.createEvent(input)).rejects.toThrow(ConflictError);
     expect(mockEventRepository.create).not.toHaveBeenCalled();
+  });
+});
+
+describe('EventService - listUpcomingEvents', () => {
+  it('should query repository with deterministic clock.now() and return upcoming events', async () => {
+    const fixedNow = new Date('2026-06-01T12:00:00.000Z');
+    const mockEventRepository: jest.Mocked<IEventRepository> = {
+      findByEventCode: jest.fn(),
+      create: jest.fn(),
+      findUpcoming: jest.fn(),
+    };
+    const fixedClock: IClock = { now: () => fixedNow };
+    const eventService = new EventService(mockEventRepository, fixedClock);
+
+    const upcoming = [
+      {
+        id: 2,
+        eventCode: 'EVT-2',
+        name: 'Future Concert',
+        venue: 'Hall A',
+        category: 'concert',
+        dateTime: new Date('2026-06-10T18:00:00.000Z'),
+        ticketPrice: 50,
+        seatsAvailable: 100,
+      },
+    ];
+    mockEventRepository.findUpcoming.mockResolvedValue(upcoming);
+
+    const result = await eventService.listUpcomingEvents();
+
+    expect(mockEventRepository.findUpcoming).toHaveBeenCalledWith(fixedNow);
+    expect(result).toEqual(upcoming);
   });
 });
