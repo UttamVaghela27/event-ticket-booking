@@ -1,0 +1,40 @@
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { Navbar } from './components/layout/Navbar';
+import { AdminRoute } from './components/routes/AdminRoute';
+import { ProtectedRoute } from './components/routes/ProtectedRoute';
+import { AuthProvider } from './context/AuthContext';
+import { ToastProvider } from './context/ToastContext';
+import { EventsDashboardPage } from './pages/EventsDashboardPage';
+import { LoginPage } from './pages/LoginPage';
+import { RegisterPage } from './pages/RegisterPage';
+
+export function App() {
+  return (
+    <BrowserRouter>
+      <ToastProvider>
+        <AuthProvider>
+          <div className="min-h-screen bg-slate-50 text-slate-900">
+            <Navbar />
+            <Routes>
+              <Route path="/login" element={<LoginPage />} />
+              <Route path="/register" element={<RegisterPage />} />
+
+              <Route element={<ProtectedRoute />}>
+                <Route path="/" element={<EventsDashboardPage />} />
+              </Route>
+
+              {/* Reserved for future Admin management UI */}
+              <Route element={<AdminRoute />}>
+                <Route path="/admin" element={<Navigate to="/" replace />} />
+              </Route>
+
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+          </div>
+        </AuthProvider>
+      </ToastProvider>
+    </BrowserRouter>
+  );
+}
+
+export default App;
