@@ -73,6 +73,23 @@ export class PrismaBookingRepository implements IBookingRepository {
     });
   }
 
+  async findByUserIdWithEvent(userId: number): Promise<BookingWithEvent[]> {
+    return this.db.booking.findMany({
+      where: { userId },
+      orderBy: [{ bookedAt: 'desc' }, { id: 'desc' }],
+      include: {
+        event: {
+          select: {
+            eventCode: true,
+            name: true,
+            venue: true,
+            dateTime: true,
+          },
+        },
+      },
+    });
+  }
+
   private async ensureUserExists(tx: Prisma.TransactionClient, userId: number): Promise<void> {
     const user = await tx.user.findUnique({ where: { id: userId } });
     if (!user) {
@@ -97,22 +114,5 @@ export class PrismaBookingRepository implements IBookingRepository {
 
   private calculateTotalPrice(ticketPrice: number, tickets: number): number {
     return Math.round(ticketPrice * tickets * 100) / 100;
-  }
-
-  async findByUserIdWithEvent(userId: number): Promise<BookingWithEvent[]> {
-    return this.db.booking.findMany({
-      where: { userId },
-      orderBy: [{ bookedAt: 'desc' }, { id: 'desc' }],
-      include: {
-        event: {
-          select: {
-            eventCode: true,
-            name: true,
-            venue: true,
-            dateTime: true,
-          },
-        },
-      },
-    });
   }
 }
