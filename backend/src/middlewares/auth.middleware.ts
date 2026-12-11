@@ -2,7 +2,7 @@ import { NextFunction, Request, Response } from 'express';
 import jwt from 'jsonwebtoken';
 import { z } from 'zod';
 import { env } from '../config/env';
-import { UnauthorizedError } from '../errors/AppError';
+import { ForbiddenError, UnauthorizedError } from '../errors/AppError';
 import { AuthTokenPayload } from '../services/auth.service';
 
 const tokenPayloadSchema = z.object({
@@ -45,4 +45,19 @@ export function authenticate(req: Request, _res: Response, next: NextFunction): 
     }
     throw new UnauthorizedError('Invalid or expired token');
   }
+}
+
+/**
+ * Ensures the authenticated user has ADMIN role.
+ */
+export function requireAdmin(req: Request, _res: Response, next: NextFunction): void {
+  if (!req.user) {
+    throw new UnauthorizedError('Authentication required');
+  }
+
+  if (req.user.role !== 'ADMIN') {
+    throw new ForbiddenError('Admin access required');
+  }
+
+  next();
 }
