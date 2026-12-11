@@ -1,4 +1,4 @@
-import { EventItem, EventSearchFilters } from '../types/event.types';
+import { EventItem, EventMutationPayload, EventSearchFilters } from '../types/event.types';
 import { apiClient } from './client';
 
 /**
@@ -41,6 +41,34 @@ export const eventsApi = {
   async search(filters: EventSearchFilters): Promise<EventItem[]> {
     const params = buildSearchParams(filters);
     const { data } = await apiClient.get<EventItem[]>('/api/events/search', { params });
+    return data;
+  },
+
+  async listAllForAdmin(): Promise<EventItem[]> {
+    const { data } = await apiClient.get<EventItem[]>('/api/events/search', {
+      params: { dateFrom: '1970-01-01T00:00:00.000Z' },
+    });
+    return data;
+  },
+
+  async createEvent(payload: EventMutationPayload): Promise<EventItem> {
+    const { data } = await apiClient.post<EventItem>('/api/events', payload);
+    return data;
+  },
+
+  async updateEvent(id: number, payload: EventMutationPayload): Promise<EventItem> {
+    const { data } = await apiClient.put<EventItem>(`/api/events/${id}`, payload);
+    return data;
+  },
+
+  async deleteEvent(id: number): Promise<void> {
+    await apiClient.delete(`/api/events/${id}`);
+  },
+
+  async addSeats(id: number, seats: number): Promise<EventItem> {
+    const { data } = await apiClient.post<EventItem>(`/api/events/${id}/add-seats`, {
+      seats,
+    });
     return data;
   },
 };

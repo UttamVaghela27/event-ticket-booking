@@ -4,6 +4,7 @@ import { AdminRoute } from './components/routes/AdminRoute';
 import { ProtectedRoute } from './components/routes/ProtectedRoute';
 import { AuthProvider } from './context/AuthContext';
 import { ToastProvider } from './context/ToastContext';
+import { AdminPage } from './pages/AdminPage';
 import { EventsDashboardPage } from './pages/EventsDashboardPage';
 import { LoginPage } from './pages/LoginPage';
 import { MyBookingsPage } from './pages/MyBookingsPage';
@@ -26,9 +27,8 @@ export function App() {
                 <Route path="/my-bookings" element={<MyBookingsPage />} />
               </Route>
 
-              {/* Reserved for future Admin management UI */}
               <Route element={<AdminRoute />}>
-                <Route path="/admin" element={<Navigate to="/" replace />} />
+                <Route path="/admin" element={<AdminPage />} />
               </Route>
 
               <Route path="*" element={<NotFoundPage />} />

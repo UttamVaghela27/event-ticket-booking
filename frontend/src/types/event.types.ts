@@ -21,3 +21,13 @@ export interface EventSearchFilters {
   minPrice: string;
   maxPrice: string;
 }
+
+export interface EventMutationPayload {
+  eventCode: string;
+  name: string;
+  venue: string;
+  category: EventCategory;
+  dateTime: string;
+  ticketPrice: number;
+  seatsAvailable: number;
+}
