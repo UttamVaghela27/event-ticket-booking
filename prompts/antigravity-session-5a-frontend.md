@@ -10,7 +10,7 @@ antigravity-session-5a-frontend
 
 Google Antigravity
 
-### Prompt 5
+### Prompt 5a
 
 Context: Event Ticket Booking System (TDD Kata). Backend is complete in
 backend/ (Node.js, TypeScript, Express, Prisma SQLite). Its REST API:
