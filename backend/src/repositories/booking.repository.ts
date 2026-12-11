@@ -1,4 +1,4 @@
-import { Booking, PrismaClient } from '@prisma/client';
+import { Booking, Prisma, PrismaClient } from '@prisma/client';
 import { BadRequestError, ConflictError, NotFoundError } from '../errors/AppError';
 
 export interface BookTicketsParams {
@@ -37,29 +37,39 @@ export class PrismaBookingRepository implements IBookingRepository {
       });
 
       if (updated.count === 0) {
-        const event = await tx.event.findUnique({ where: { id: eventId } });
-        if (!event) {
-          throw new NotFoundError(`Event with id ${eventId} not found`);
-        }
-        if (event.dateTime <= now) {
-          throw new BadRequestError('Cannot book tickets for a past or already started event');
-        }
-        throw new ConflictError('Not enough seats available');
+        await this.throwBookingFailureReason(tx, eventId, now);
       }
 
       const event = await tx.event.findUniqueOrThrow({ where: { id: eventId } });
-      const totalPrice = Math.round(event.ticketPrice * tickets * 100) / 100;
-
       return tx.booking.create({
         data: {
           userId,
           eventId,
           tickets,
-          totalPrice,
+          totalPrice: this.calculateTotalPrice(event.ticketPrice, tickets),
           bookedAt: now,
           status: 'CONFIRMED',
         },
       });
     });
+  }
+
+  private async throwBookingFailureReason(
+    tx: Prisma.TransactionClient,
+    eventId: number,
+    now: Date,
+  ): Promise<never> {
+    const event = await tx.event.findUnique({ where: { id: eventId } });
+    if (!event) {
+      throw new NotFoundError(`Event with id ${eventId} not found`);
+    }
+    if (event.dateTime <= now) {
+      throw new BadRequestError('Cannot book tickets for a past or already started event');
+    }
+    throw new ConflictError('Not enough seats available');
+  }
+
+  private calculateTotalPrice(ticketPrice: number, tickets: number): number {
+    return Math.round(ticketPrice * tickets * 100) / 100;
   }
 }

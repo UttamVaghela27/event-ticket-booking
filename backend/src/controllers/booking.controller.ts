@@ -1,4 +1,5 @@
 import { Request, Response } from 'express';
+import { UnauthorizedError } from '../errors/AppError';
 import { BookingService } from '../services/booking.service';
 import { bookTicketsSchema } from '../validators/booking.validator';
 import { eventIdParamSchema } from '../validators/event.validator';
@@ -13,15 +14,23 @@ export class BookingController {
    * Handles POST /api/events/:id/book for authenticated users.
    */
   book = async (req: Request, res: Response): Promise<void> => {
+    const userId = this.getAuthenticatedUserId(req);
     const { id: eventId } = eventIdParamSchema.parse(req.params);
     const { tickets } = bookTicketsSchema.parse(req.body);
 
     const booking = await this.bookingService.bookTickets({
-      userId: req.user!.userId,
+      userId,
       eventId,
       tickets,
     });
 
     res.status(201).json(booking);
   };
+
+  private getAuthenticatedUserId(req: Request): number {
+    if (!req.user) {
+      throw new UnauthorizedError('Authentication required');
+    }
+    return req.user.userId;
+  }
 }
