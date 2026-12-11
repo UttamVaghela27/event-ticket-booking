@@ -1,0 +1,96 @@
+import { act, render, screen } from '@testing-library/react';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { AUTH_TOKEN_KEY, AUTH_USER_KEY } from '../../../api/client';
+import { AuthProvider } from '../../../context/AuthContext';
+import { ToastProvider } from '../../../context/ToastContext';
+import { NotFoundPage } from '../../../pages/NotFoundPage';
+import { AdminRoute } from '../AdminRoute';
+
+function renderWithAuth(
+  initialPath: string,
+  storedUser: { id: number; name: string; email: string; role: 'USER' | 'ADMIN' } | null,
+) {
+  if (storedUser) {
+    localStorage.setItem(AUTH_TOKEN_KEY, 'valid-token');
+    localStorage.setItem(AUTH_USER_KEY, JSON.stringify(storedUser));
+  }
+
+  return render(
+    <MemoryRouter initialEntries={[initialPath]}>
+      <ToastProvider>
+        <AuthProvider>
+          <Routes>
+            <Route path="/login" element={<div>Login Page</div>} />
+            <Route path="/" element={<div>Home Dashboard</div>} />
+            <Route element={<AdminRoute />}>
+              <Route path="/admin" element={<div>Admin Panel</div>} />
+            </Route>
+            <Route path="*" element={<NotFoundPage />} />
+          </Routes>
+        </AuthProvider>
+      </ToastProvider>
+    </MemoryRouter>,
+  );
+}
+
+describe('AdminRoute and NotFoundPage', () => {
+  beforeEach(() => {
+    localStorage.clear();
+  });
+
+  it('redirects unauthenticated visitors on /admin to /login', () => {
+    renderWithAuth('/admin', null);
+    expect(screen.getByText('Login Page')).toBeInTheDocument();
+  });
+
+  it('redirects non-admin USER on /admin back to /', () => {
+    renderWithAuth('/admin', {
+      id: 2,
+      name: 'Regular User',
+      email: 'user@example.com',
+      role: 'USER',
+    });
+
+    expect(screen.getByText('Home Dashboard')).toBeInTheDocument();
+    expect(screen.queryByText('Admin Panel')).not.toBeInTheDocument();
+  });
+
+  it('allows ADMIN users to access /admin', () => {
+    renderWithAuth('/admin', {
+      id: 1,
+      name: 'Admin User',
+      email: 'admin@example.com',
+      role: 'ADMIN',
+    });
+
+    expect(screen.getByText('Admin Panel')).toBeInTheDocument();
+  });
+
+  it('renders a friendly 404 NotFoundPage for unknown routes', () => {
+    renderWithAuth('/unknown-page', null);
+
+    expect(screen.getByRole('heading', { name: /404|page not found/i })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /back to events|home/i })).toHaveAttribute(
+      'href',
+      '/',
+    );
+  });
+
+  it('shows a friendly session expired notification when unauthorized event fires', async () => {
+    const { triggerUnauthorizedForTest } = await import('../../../api/client');
+    renderWithAuth('/admin', {
+      id: 1,
+      name: 'Admin User',
+      email: 'admin@example.com',
+      role: 'ADMIN',
+    });
+
+    act(() => {
+      triggerUnauthorizedForTest();
+    });
+
+    expect(await screen.findByText(/session expired/i)).toBeInTheDocument();
+    expect(screen.getByText('Login Page')).toBeInTheDocument();
+  });
+});
