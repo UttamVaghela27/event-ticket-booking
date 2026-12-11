@@ -8,6 +8,7 @@ const FIXED_NOW = new Date('2026-06-01T12:00:00.000Z');
 function createMockBookingRepository(): jest.Mocked<IBookingRepository> {
   return {
     bookTicketsAtomically: jest.fn(),
+    findByUserIdWithEvent: jest.fn(),
   };
 }
 
@@ -70,5 +71,35 @@ describe('BookingService - bookTickets', () => {
     await expect(
       bookingService.bookTickets({ userId: 1, eventId: 2, tickets: 5 }),
     ).rejects.toThrow(ConflictError);
+  });
+});
+
+describe('BookingService - getUserBookings', () => {
+  it('should fetch bookings with event info for the given userId', async () => {
+    const mockBookingRepository = createMockBookingRepository();
+    const bookingService = new BookingService(mockBookingRepository, { now: () => FIXED_NOW });
+    const bookings = [
+      {
+        id: 2,
+        userId: 10,
+        eventId: 5,
+        tickets: 1,
+        totalPrice: 50,
+        bookedAt: FIXED_NOW,
+        status: 'CONFIRMED' as const,
+        event: {
+          eventCode: 'EVT-5',
+          name: 'Show',
+          venue: 'Grand Hall',
+          dateTime: new Date('2026-07-01T18:00:00.000Z'),
+        },
+      },
+    ];
+    mockBookingRepository.findByUserIdWithEvent.mockResolvedValue(bookings);
+
+    const result = await bookingService.getUserBookings(10);
+
+    expect(mockBookingRepository.findByUserIdWithEvent).toHaveBeenCalledWith(10);
+    expect(result).toEqual(bookings);
   });
 });
