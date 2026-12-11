@@ -11,3 +11,5 @@ export const registerSchema = z.object({
     .min(8, 'Password must be at least 8 characters'),
   role: z.enum(['USER', 'ADMIN']).optional(),
 });
+
+export type RegisterBody = z.infer<typeof registerSchema>;

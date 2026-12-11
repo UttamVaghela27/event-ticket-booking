@@ -9,6 +9,9 @@ import { registerSchema } from '../validators/auth.validator';
 export class AuthController {
   constructor(private readonly authService: AuthService) {}
 
+  /**
+   * Handles POST /api/auth/register; always assigns USER role on public signup.
+   */
   register = async (req: Request, res: Response): Promise<void> => {
     const data = registerSchema.parse(req.body);
 
