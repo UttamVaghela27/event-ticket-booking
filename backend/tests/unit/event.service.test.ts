@@ -15,6 +15,7 @@ function createMockEventRepository(): jest.Mocked<IEventRepository> {
     update: jest.fn(),
     delete: jest.fn(),
     incrementSeats: jest.fn(),
+    hasBookings: jest.fn(),
   };
 }
 
@@ -173,7 +174,7 @@ describe('EventService', () => {
       expect(mockEventRepository.delete).not.toHaveBeenCalled();
     });
 
-    it('should delete event when it exists', async () => {
+    it('should delete event when it exists and has no bookings', async () => {
       mockEventRepository.findById.mockResolvedValue({
         id: 5,
         eventCode: 'EVT-5',
@@ -184,11 +185,30 @@ describe('EventService', () => {
         ticketPrice: 40,
         seatsAvailable: 60,
       });
+      mockEventRepository.hasBookings.mockResolvedValue(false);
       mockEventRepository.delete.mockResolvedValue(undefined);
 
       await eventService.deleteEvent(5);
 
+      expect(mockEventRepository.hasBookings).toHaveBeenCalledWith(5);
       expect(mockEventRepository.delete).toHaveBeenCalledWith(5);
+    });
+
+    it('should throw ConflictError when event has existing bookings', async () => {
+      mockEventRepository.findById.mockResolvedValue({
+        id: 5,
+        eventCode: 'EVT-5',
+        name: 'Show',
+        venue: 'Hall',
+        category: 'theatre',
+        dateTime: new Date('2026-07-01T18:00:00.000Z'),
+        ticketPrice: 40,
+        seatsAvailable: 60,
+      });
+      mockEventRepository.hasBookings.mockResolvedValue(true);
+
+      await expect(eventService.deleteEvent(5)).rejects.toThrow(ConflictError);
+      expect(mockEventRepository.delete).not.toHaveBeenCalled();
     });
   });
 

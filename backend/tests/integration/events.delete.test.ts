@@ -66,4 +66,30 @@ describe('DELETE /api/events/:id', () => {
     const inDb = await prisma.event.findUnique({ where: { id: created.id } });
     expect(inDb).toBeNull();
   });
+
+  it('should return 409 with clear message when deleting an event that has bookings', async () => {
+    const adminToken = await createAdminAndGetToken('admin@example.com');
+    const userToken = await createUserAndGetToken('buyer@example.com');
+    const created = await seedEventInDb({
+      eventCode: 'DEL-BOOKED',
+      dateTime: new Date('2027-01-15T18:00:00.000Z'),
+      seatsAvailable: 50,
+    });
+
+    const bookRes = await request(app)
+      .post(`/api/events/${created.id}/book`)
+      .set('Authorization', `Bearer ${userToken}`)
+      .send({ tickets: 2 });
+    expect(bookRes.status).toBe(201);
+
+    const response = await request(app)
+      .delete(`/api/events/${created.id}`)
+      .set('Authorization', `Bearer ${adminToken}`);
+
+    expect(response.status).toBe(409);
+    expect(response.body.message).toMatch(/booking/i);
+
+    const inDb = await prisma.event.findUnique({ where: { id: created.id } });
+    expect(inDb).not.toBeNull();
+  });
 });
