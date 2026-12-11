@@ -14,6 +14,7 @@ function createMockEventRepository(): jest.Mocked<IEventRepository> {
     search: jest.fn(),
     update: jest.fn(),
     delete: jest.fn(),
+    incrementSeats: jest.fn(),
   };
 }
 
@@ -188,6 +189,37 @@ describe('EventService', () => {
       await eventService.deleteEvent(5);
 
       expect(mockEventRepository.delete).toHaveBeenCalledWith(5);
+    });
+  });
+
+  describe('addSeats', () => {
+    it('should throw NotFoundError when adding seats to an unknown event', async () => {
+      mockEventRepository.findById.mockResolvedValue(null);
+
+      await expect(eventService.addSeats(999, 50)).rejects.toThrow(NotFoundError);
+      expect(mockEventRepository.incrementSeats).not.toHaveBeenCalled();
+    });
+
+    it('should increment seatsAvailable and return updated event', async () => {
+      const existing = {
+        id: 5,
+        eventCode: 'EVT-5',
+        name: 'Show',
+        venue: 'Hall',
+        category: 'theatre',
+        dateTime: new Date('2026-07-01T18:00:00.000Z'),
+        ticketPrice: 40,
+        seatsAvailable: 60,
+      };
+      const updated = { ...existing, seatsAvailable: 110 };
+
+      mockEventRepository.findById.mockResolvedValue(existing);
+      mockEventRepository.incrementSeats.mockResolvedValue(updated);
+
+      const result = await eventService.addSeats(5, 50);
+
+      expect(mockEventRepository.incrementSeats).toHaveBeenCalledWith(5, 50);
+      expect(result).toEqual(updated);
     });
   });
 });
