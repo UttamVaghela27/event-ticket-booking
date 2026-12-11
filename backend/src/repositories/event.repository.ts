@@ -1,4 +1,5 @@
 import { Event, Prisma, PrismaClient } from '@prisma/client';
+import { ConflictError } from '../errors/AppError';
 
 export const EVENT_CATEGORIES = ['concert', 'conference', 'sports', 'theatre'] as const;
 export type EventCategory = (typeof EVENT_CATEGORIES)[number];
@@ -81,7 +82,14 @@ export class PrismaEventRepository implements IEventRepository {
   }
 
   async delete(id: number): Promise<void> {
-    await this.db.event.delete({ where: { id } });
+    try {
+      await this.db.event.delete({ where: { id } });
+    } catch (err) {
+      if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2003') {
+        throw new ConflictError('Cannot delete event that has existing bookings');
+      }
+      throw err;
+    }
   }
 
   async incrementSeats(id: number, seats: number): Promise<Event> {
