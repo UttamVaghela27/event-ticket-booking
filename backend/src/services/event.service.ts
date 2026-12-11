@@ -80,6 +80,14 @@ export class EventService {
     await this.eventRepository.delete(id);
   }
 
+  /**
+   * Increases available seats on an event by a positive whole number.
+   */
+  async addSeats(id: number, seats: number): Promise<Event> {
+    await this.ensureEventExists(id);
+    return this.eventRepository.incrementSeats(id, seats);
+  }
+
   private async ensureEventExists(id: number): Promise<Event> {
     const existing = await this.eventRepository.findById(id);
     if (!existing) {

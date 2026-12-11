@@ -105,3 +105,15 @@ export const updateEventSchema = createEventSchema
   });
 
 export type UpdateEventBody = z.infer<typeof updateEventSchema>;
+
+/**
+ * Validation schema for POST /api/events/:id/add-seats.
+ */
+export const addSeatsSchema = z.object({
+  seats: z
+    .number({ required_error: 'seats is required' })
+    .int('seats must be a whole number')
+    .min(1, 'seats must be >= 1'),
+});
+
+export type AddSeatsBody = z.infer<typeof addSeatsSchema>;
