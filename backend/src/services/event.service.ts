@@ -60,10 +60,7 @@ export class EventService {
    * Updates an existing event, preventing eventCode collisions with other events.
    */
   async updateEvent(id: number, input: UpdateEventData): Promise<Event> {
-    const existing = await this.eventRepository.findById(id);
-    if (!existing) {
-      throw new NotFoundError(`Event with id ${id} not found`);
-    }
+    await this.ensureEventExists(id);
 
     if (input.eventCode) {
       const existingByCode = await this.eventRepository.findByEventCode(input.eventCode);
@@ -73,5 +70,13 @@ export class EventService {
     }
 
     return this.eventRepository.update(id, input);
+  }
+
+  private async ensureEventExists(id: number): Promise<Event> {
+    const existing = await this.eventRepository.findById(id);
+    if (!existing) {
+      throw new NotFoundError(`Event with id ${id} not found`);
+    }
+    return existing;
   }
 }

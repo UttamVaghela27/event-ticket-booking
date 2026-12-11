@@ -56,7 +56,7 @@ export class EventController {
    * Handles PUT /api/events/:id (ADMIN only).
    */
   update = async (req: Request, res: Response): Promise<void> => {
-    const { id } = eventIdParamSchema.parse(req.params);
+    const id = this.parseEventId(req.params);
     const data = updateEventSchema.parse(req.body);
 
     const updated = await this.eventService.updateEvent(id, {
@@ -66,4 +66,8 @@ export class EventController {
 
     res.status(200).json(updated);
   };
+
+  private parseEventId(params: Request['params']): number {
+    return eventIdParamSchema.parse(params).id;
+  }
 }
