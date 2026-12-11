@@ -25,6 +25,17 @@ export interface PublicUser {
   role: Role;
 }
 
+export interface AuthTokenPayload {
+  userId: number;
+  email: string;
+  role: Role;
+}
+
+export interface TokenConfig {
+  secret: string;
+  expiresIn: jwt.SignOptions['expiresIn'];
+}
+
 export interface LoginResult {
   token: string;
   user: PublicUser;
@@ -34,7 +45,18 @@ export interface LoginResult {
  * Authentication business logic (registration, credentials, tokens).
  */
 export class AuthService {
-  constructor(private readonly userRepository: IUserRepository) {}
+  private readonly tokenConfig: TokenConfig;
+
+  constructor(
+    private readonly userRepository: IUserRepository,
+    tokenConfig?: Partial<TokenConfig>,
+  ) {
+    this.tokenConfig = {
+      secret: tokenConfig?.secret ?? env.JWT_SECRET,
+      expiresIn:
+        tokenConfig?.expiresIn ?? (env.JWT_EXPIRES_IN as jwt.SignOptions['expiresIn']),
+    };
+  }
 
   async register(input: RegisterInput): Promise<PublicUser> {
     const existing = await this.userRepository.findByEmail(input.email);
@@ -55,25 +77,30 @@ export class AuthService {
 
   async login(input: LoginInput): Promise<LoginResult> {
     const user = await this.userRepository.findByEmail(input.email);
-    if (!user) {
+    const isPasswordValid = user
+      ? await bcrypt.compare(input.password, user.passwordHash)
+      : false;
+
+    if (!user || !isPasswordValid) {
       throw new UnauthorizedError('Invalid credentials');
     }
-
-    const isPasswordValid = await bcrypt.compare(input.password, user.passwordHash);
-    if (!isPasswordValid) {
-      throw new UnauthorizedError('Invalid credentials');
-    }
-
-    const token = jwt.sign(
-      { userId: user.id, email: user.email, role: user.role },
-      env.JWT_SECRET,
-      { expiresIn: env.JWT_EXPIRES_IN as jwt.SignOptions['expiresIn'] },
-    );
 
     return {
-      token,
+      token: this.signToken(user),
       user: this.toPublicUser(user),
     };
+  }
+
+  private signToken(user: User): string {
+    const payload: AuthTokenPayload = {
+      userId: user.id,
+      email: user.email,
+      role: user.role,
+    };
+
+    return jwt.sign(payload, this.tokenConfig.secret, {
+      expiresIn: this.tokenConfig.expiresIn,
+    });
   }
 
   /**
