@@ -36,14 +36,15 @@ describe('AdminDashboardPage', () => {
       totalUsers: 14,
       totalEvents: 8,
       totalBookings: 22,
+      confirmedBookings: 19,
+      cancelledBookings: 3,
       ticketsSold: 49,
-      totalRevenue: 4320.5,
+      revenue: 4320.5,
       checkedInCount: 16,
     });
 
     renderDashboard();
 
-    // Admin sub-navigation
     expect(screen.getByRole('link', { name: /dashboard/i })).toHaveAttribute('href', '/admin');
     expect(screen.getByRole('link', { name: /^events$/i })).toHaveAttribute(
       'href',
@@ -82,8 +83,10 @@ describe('AdminDashboardPage', () => {
         totalUsers: 4,
         totalEvents: 2,
         totalBookings: 6,
+        confirmedBookings: 5,
+        cancelledBookings: 1,
         ticketsSold: 12,
-        totalRevenue: 600,
+        revenue: 600,
         checkedInCount: 3,
       });
 
