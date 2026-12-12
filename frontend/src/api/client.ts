@@ -40,7 +40,7 @@ export function triggerUnauthorizedForTest(): void {
  * Shared Axios instance configured with VITE_API_URL, Bearer token injection, and 401 handling.
  */
 export const apiClient = axios.create({
-  baseURL: import.meta.env.VITE_API_URL ?? '',
+  baseURL: (import.meta.env.VITE_API_URL ?? '').replace(/\/+$/, ''),
   headers: {
     'Content-Type': 'application/json',
   },
