@@ -1,5 +1,12 @@
 import { z } from 'zod';
 
+/**
+ * Positive integer ID parameter validator shared across /api/admin/:id routes.
+ */
+export const adminIdParamSchema = z.object({
+  id: z.coerce.number().int('id must be an integer').positive('id must be positive'),
+});
+
 function emptyToUndefined(value: unknown): unknown {
   return typeof value === 'string' && value.trim() === '' ? undefined : value;
 }

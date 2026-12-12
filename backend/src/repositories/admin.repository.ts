@@ -42,6 +42,27 @@ export interface AdminBookingListItem {
   };
 }
 
+export interface AdminUserBookingItem {
+  id: number;
+  tickets: number;
+  totalPrice: number;
+  status: BookingStatus;
+  bookedAt: Date;
+  checkedInAt: Date | null;
+  event: {
+    id: number;
+    name: string;
+    eventCode: string;
+    venue: string;
+    dateTime: Date;
+  };
+}
+
+export interface AdminUserDetailResult {
+  user: AdminUserListItem;
+  bookings: AdminUserBookingItem[];
+}
+
 export interface PaginatedResult<T> {
   data: T[];
   page: number;
@@ -57,6 +78,7 @@ export interface IAdminRepository {
     page: number;
     limit: number;
   }): Promise<PaginatedResult<AdminUserListItem>>;
+  getUserDetail(userId: number): Promise<AdminUserDetailResult | null>;
   listBookings(params: {
     eventId?: number;
     userId?: number;
@@ -241,5 +263,55 @@ export class PrismaAdminRepository implements IAdminRepository {
     ]);
 
     return buildPaginatedResult(data, params.page, params.limit, total);
+  }
+
+  async getUserDetail(userId: number): Promise<AdminUserDetailResult | null> {
+    const row = await this.db.user.findUnique({
+      where: { id: userId },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        role: true,
+        createdAt: true,
+        bookings: {
+          orderBy: [{ bookedAt: 'desc' }, { id: 'desc' }],
+          select: {
+            id: true,
+            tickets: true,
+            totalPrice: true,
+            status: true,
+            bookedAt: true,
+            checkedInAt: true,
+            event: {
+              select: PUBLIC_EVENT_SUMMARY_SELECT,
+            },
+          },
+        },
+      },
+    });
+
+    if (!row) {
+      return null;
+    }
+
+    const totalSpent = roundCurrency(
+      row.bookings
+        .filter((booking) => booking.status === 'CONFIRMED')
+        .reduce((sum, booking) => sum + booking.totalPrice, 0),
+    );
+
+    return {
+      user: {
+        id: row.id,
+        name: row.name,
+        email: row.email,
+        role: row.role,
+        createdAt: row.createdAt,
+        bookingsCount: row.bookings.length,
+        totalSpent,
+      },
+      bookings: row.bookings,
+    };
   }
 }

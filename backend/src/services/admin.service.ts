@@ -1,7 +1,9 @@
 import { BookingStatus } from '@prisma/client';
+import { NotFoundError } from '../errors/AppError';
 import {
   AdminBookingListItem,
   AdminDashboardStats,
+  AdminUserDetailResult,
   AdminUserListItem,
   IAdminRepository,
   PaginatedResult,
@@ -23,6 +25,14 @@ export class AdminService {
     limit: number;
   }): Promise<PaginatedResult<AdminUserListItem>> {
     return this.adminRepository.listUsers(params);
+  }
+
+  async getUserDetail(userId: number): Promise<AdminUserDetailResult> {
+    const detail = await this.adminRepository.getUserDetail(userId);
+    if (!detail) {
+      throw new NotFoundError('User not found');
+    }
+    return detail;
   }
 
   async listBookings(params: {
