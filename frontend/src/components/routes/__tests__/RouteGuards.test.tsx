@@ -27,6 +27,11 @@ function renderWithAuth(
             <Route path="/" element={<div>Home Dashboard</div>} />
             <Route element={<AdminRoute />}>
               <Route path="/admin" element={<div>Admin Panel</div>} />
+              <Route path="/admin/events" element={<div>Admin Events Panel</div>} />
+              <Route path="/admin/users" element={<div>Admin Users Panel</div>} />
+              <Route path="/admin/users/:id" element={<div>Admin User Detail Panel</div>} />
+              <Route path="/admin/bookings" element={<div>Admin Bookings Panel</div>} />
+              <Route path="/admin/events/:id/attendees" element={<div>Admin Attendees Panel</div>} />
               <Route path="/admin/verify" element={<div>Admin Verify Panel</div>} />
             </Route>
             <Route path="*" element={<NotFoundPage />} />
@@ -130,5 +135,23 @@ describe('AdminRoute and NotFoundPage', () => {
     expect(screen.getByRole('link', { name: /^admin$/i })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /verify/i })).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /my bookings/i })).not.toBeInTheDocument();
+  });
+
+  it.each([
+    '/admin/events',
+    '/admin/users',
+    '/admin/users/5',
+    '/admin/bookings',
+    '/admin/events/1/attendees',
+    '/admin/verify',
+  ])('redirects non-admin USER away from %s to /', (adminPath) => {
+    renderWithAuth(adminPath, {
+      id: 2,
+      name: 'Regular User',
+      email: 'user@example.com',
+      role: 'USER',
+    });
+
+    expect(screen.getByText('Home Dashboard')).toBeInTheDocument();
   });
 });
