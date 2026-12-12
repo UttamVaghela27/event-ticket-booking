@@ -51,4 +51,17 @@ describe('CORS middleware', () => {
 
     expect(blockedResponse.headers['access-control-allow-origin']).toBeUndefined();
   });
+
+  it('matches Vercel origin even when CORS_ORIGIN includes a trailing slash', async () => {
+    process.env.CORS_ORIGIN = 'https://event-ticket-booking-frontend-roan.vercel.app/';
+    const testApp = createApp();
+
+    const response = await request(testApp)
+      .get('/health')
+      .set('Origin', 'https://event-ticket-booking-frontend-roan.vercel.app');
+
+    expect(response.headers['access-control-allow-origin']).toBe(
+      'https://event-ticket-booking-frontend-roan.vercel.app',
+    );
+  });
 });
