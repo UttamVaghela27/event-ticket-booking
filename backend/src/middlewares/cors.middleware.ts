@@ -11,7 +11,7 @@ export function corsMiddleware() {
       ? null
       : configured
           .split(',')
-          .map((origin) => origin.trim())
+          .map((origin) => origin.trim().replace(/\/+$/, ''))
           .filter(Boolean);
 
   return (req: Request, res: Response, next: NextFunction): void => {
