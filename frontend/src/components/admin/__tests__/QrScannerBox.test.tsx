@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { QrScannerBox } from '../QrScannerBox';
@@ -8,21 +8,42 @@ const mockStop = vi.fn();
 const mockClear = vi.fn();
 const mockPause = vi.fn();
 const mockResume = vi.fn();
+const mockGetState = vi.fn();
+const mockGetCameras = vi.fn();
+const mockConstructorCalls = vi.fn();
 
 let capturedOnDecodeSuccess: ((decodedText: string) => void) | null = null;
+let mockState = 1; // NOT_STARTED
 
-vi.mock('html5-qrcode', () => ({
-  Html5Qrcode: vi.fn().mockImplementation(() => ({
-    start: (...args: unknown[]) => {
-      capturedOnDecodeSuccess = args[2] as (decodedText: string) => void;
-      return mockStart(...args);
+vi.mock('html5-qrcode', () => {
+  const Html5QrcodeMock = vi.fn().mockImplementation((...ctorArgs: unknown[]) => {
+    mockConstructorCalls(...ctorArgs);
+    return {
+      start: (...args: unknown[]) => {
+        capturedOnDecodeSuccess = args[2] as (decodedText: string) => void;
+        return mockStart(...args);
+      },
+      stop: mockStop,
+      clear: mockClear,
+      pause: mockPause,
+      resume: mockResume,
+      getState: mockGetState,
+    };
+  });
+  Object.assign(Html5QrcodeMock, {
+    getCameras: (...args: unknown[]) => mockGetCameras(...args),
+  });
+
+  return {
+    Html5Qrcode: Html5QrcodeMock,
+    Html5QrcodeScannerState: {
+      UNKNOWN: 0,
+      NOT_STARTED: 1,
+      SCANNING: 2,
+      PAUSED: 3,
     },
-    stop: mockStop,
-    clear: mockClear,
-    pause: mockPause,
-    resume: mockResume,
-  })),
-}));
+  };
+});
 
 describe('QrScannerBox', () => {
   const originalIsSecureContext = window.isSecureContext;
@@ -30,8 +51,16 @@ describe('QrScannerBox', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     capturedOnDecodeSuccess = null;
-    mockStart.mockResolvedValue(undefined);
-    mockStop.mockResolvedValue(undefined);
+    mockState = 1;
+    mockGetCameras.mockResolvedValue([]);
+    mockGetState.mockImplementation(() => mockState);
+    mockStart.mockImplementation(async () => {
+      mockState = 2;
+      return null;
+    });
+    mockStop.mockImplementation(async () => {
+      mockState = 1;
+    });
     Object.defineProperty(window, 'isSecureContext', {
       configurable: true,
       value: true,
@@ -45,11 +74,15 @@ describe('QrScannerBox', () => {
     });
   });
 
-  it('starts rear camera, forwards decoded QR text, and stops on unmount', async () => {
+  it('keeps #qr-reader empty and mounted, creates Html5Qrcode once, and stops cleanly on unmount', async () => {
     const user = userEvent.setup();
     const onScan = vi.fn();
 
-    const { unmount } = render(<QrScannerBox paused={false} onScan={onScan} />);
+    const { container, unmount } = render(<QrScannerBox paused={false} onScan={onScan} />);
+
+    const qrDiv = container.querySelector('#qr-reader');
+    expect(qrDiv).toBeInTheDocument();
+    expect(qrDiv?.children).toHaveLength(0);
 
     await user.click(screen.getByRole('button', { name: /start scanner/i }));
 
@@ -62,6 +95,8 @@ describe('QrScannerBox', () => {
       );
     });
 
+    expect(container.querySelector('#qr-reader')).toBe(qrDiv);
+    expect(qrDiv?.children).toHaveLength(0);
     expect(screen.getByRole('button', { name: /stop scanner/i })).toBeInTheDocument();
 
     act(() => {
@@ -69,14 +104,85 @@ describe('QrScannerBox', () => {
     });
     expect(onScan).toHaveBeenCalledWith('token-abc-123');
 
-    unmount();
-
+    await user.click(screen.getByRole('button', { name: /stop scanner/i }));
     await waitFor(() => {
-      expect(mockStop).toHaveBeenCalled();
+      expect(mockStop).toHaveBeenCalledTimes(1);
+      expect(mockClear).toHaveBeenCalledTimes(1);
+    });
+
+    // Restarting reuses the single Html5Qrcode instance
+    await user.click(screen.getByRole('button', { name: /start scanner/i }));
+    await waitFor(() => {
+      expect(mockStart).toHaveBeenCalledTimes(2);
+    });
+    expect(mockConstructorCalls).toHaveBeenCalledTimes(1);
+
+    unmount();
+    await waitFor(() => {
+      expect(mockStop).toHaveBeenCalledTimes(2);
     });
   });
 
-  it('shows a friendly message when context is not HTTPS or localhost', async () => {
+  it('ignores double start clicks and disables button while starting camera', async () => {
+    let resolveStart!: () => void;
+    mockStart.mockImplementation(
+      () =>
+        new Promise<null>((resolve) => {
+          resolveStart = () => {
+            mockState = 2;
+            resolve(null);
+          };
+        }),
+    );
+
+    render(<QrScannerBox paused={false} onScan={vi.fn()} />);
+
+    const startBtn = screen.getByRole('button', { name: /start scanner/i });
+    fireEvent.click(startBtn);
+    fireEvent.click(startBtn);
+
+    expect(await screen.findByRole('button', { name: /starting camera/i })).toBeDisabled();
+    expect(mockStart).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      resolveStart();
+    });
+
+    expect(await screen.findByRole('button', { name: /stop scanner/i })).toBeInTheDocument();
+  });
+
+  it('awaits pending start before calling stop on immediate unmount without throwing', async () => {
+    let resolveStart!: () => void;
+    mockStart.mockImplementation(
+      () =>
+        new Promise<null>((resolve) => {
+          resolveStart = () => {
+            mockState = 2;
+            resolve(null);
+          };
+        }),
+    );
+
+    const { unmount } = render(<QrScannerBox paused={false} onScan={vi.fn()} />);
+
+    fireEvent.click(screen.getByRole('button', { name: /start scanner/i }));
+    expect(await screen.findByRole('button', { name: /starting camera/i })).toBeInTheDocument();
+
+    // Unmount before start() resolves
+    expect(() => unmount()).not.toThrow();
+    expect(mockStop).not.toHaveBeenCalled();
+
+    await act(async () => {
+      resolveStart();
+    });
+
+    await waitFor(() => {
+      expect(mockStop).toHaveBeenCalledTimes(1);
+      expect(mockClear).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  it('shows friendly messages for insecure context, denied permission, missing camera, and camera in use', async () => {
     Object.defineProperty(window, 'isSecureContext', {
       configurable: true,
       value: false,
@@ -86,27 +192,55 @@ describe('QrScannerBox', () => {
     render(<QrScannerBox paused={false} onScan={vi.fn()} />);
 
     await user.click(screen.getByRole('button', { name: /start scanner/i }));
-
     expect(await screen.findByRole('alert')).toHaveTextContent(/https|localhost/i);
     expect(mockStart).not.toHaveBeenCalled();
-  });
 
-  it('shows friendly error messages for denied permission and missing camera', async () => {
-    const user = userEvent.setup();
+    Object.defineProperty(window, 'isSecureContext', {
+      configurable: true,
+      value: true,
+    });
+
     mockStart.mockRejectedValueOnce(
       Object.assign(new Error('Permission denied'), { name: 'NotAllowedError' }),
     );
-
-    render(<QrScannerBox paused={false} onScan={vi.fn()} />);
-
     await user.click(screen.getByRole('button', { name: /start scanner/i }));
     expect(await screen.findByRole('alert')).toHaveTextContent(/permission/i);
 
     mockStart.mockRejectedValueOnce(
       Object.assign(new Error('Requested device not found'), { name: 'NotFoundError' }),
     );
-
     await user.click(screen.getByRole('button', { name: /start scanner/i }));
     expect(await screen.findByRole('alert')).toHaveTextContent(/no camera/i);
+
+    mockStart.mockRejectedValueOnce(
+      Object.assign(new Error('Could not start video source'), { name: 'NotReadableError' }),
+    );
+    await user.click(screen.getByRole('button', { name: /start scanner/i }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(/in use/i);
+  });
+
+  it('populates camera selector from getCameras and uses selected camera id', async () => {
+    mockGetCameras.mockResolvedValue([
+      { id: 'front-cam', label: 'Front Camera' },
+      { id: 'back-cam', label: 'Back Environment Camera' },
+    ]);
+
+    const user = userEvent.setup();
+    render(<QrScannerBox paused={false} onScan={vi.fn()} />);
+
+    const select = await screen.findByLabelText(/select camera/i);
+    expect(select).toHaveValue('back-cam');
+
+    await user.selectOptions(select, 'front-cam');
+    await user.click(screen.getByRole('button', { name: /start scanner/i }));
+
+    await waitFor(() => {
+      expect(mockStart).toHaveBeenCalledWith(
+        'front-cam',
+        expect.objectContaining({ fps: 10 }),
+        expect.any(Function),
+        expect.any(Function),
+      );
+    });
   });
 });
