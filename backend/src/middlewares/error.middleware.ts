@@ -22,5 +22,9 @@ export function errorHandler(
     return;
   }
 
+  if (process.env.NODE_ENV !== 'test') {
+    console.error('Unhandled error:', err);
+  }
+
   res.status(500).json({ message: 'Internal server error' });
 }

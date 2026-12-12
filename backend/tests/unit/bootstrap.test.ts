@@ -1,31 +1,4 @@
-import { IEventRepository } from '../../src/repositories/event.repository';
-import { IUserRepository } from '../../src/repositories/user.repository';
 import { bootstrapDatabase } from '../../src/scripts/bootstrap';
-
-function createMocks() {
-  const userRepository: IUserRepository = {
-    findByEmail: viLikeFn(),
-    create: viLikeFn(),
-  };
-
-  const eventRepository: IEventRepository = {
-    findById: viLikeFn(),
-    findByEventCode: viLikeFn(),
-    create: viLikeFn(),
-    findUpcoming: viLikeFn(),
-    search: viLikeFn(),
-    update: viLikeFn(),
-    delete: viLikeFn(),
-    incrementSeats: viLikeFn(),
-    hasBookings: viLikeFn(),
-  };
-
-  return { userRepository, eventRepository };
-}
-
-function viLikeFn<T extends (...args: never[]) => unknown>() {
-  return jest.fn<ReturnType<T>, Parameters<T>>();
-}
 
 describe('bootstrapDatabase', () => {
   it('runs migrations when User table is missing, seeds admin from env, and seeds demo when events table is empty', async () => {
@@ -85,10 +58,6 @@ describe('bootstrapDatabase', () => {
   });
 
   it('never fails if seedAdminFn throws or AUTO_SEED_DEMO is false', async () => {
-    const { userRepository, eventRepository } = createMocks();
-    void userRepository;
-    void eventRepository;
-
     const warnSpy = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
     const checkUserTableExists = jest.fn().mockResolvedValueOnce(1);
     const runMigrations = jest.fn();
