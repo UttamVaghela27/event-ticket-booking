@@ -1,4 +1,5 @@
-import { Event } from '@prisma/client';
+import { randomUUID } from 'crypto';
+import { BookingStatus, Event, PrismaClient } from '@prisma/client';
 import dotenv from 'dotenv';
 import { prisma } from '../config/prisma';
 import {
@@ -6,6 +7,7 @@ import {
   IEventRepository,
   PrismaEventRepository,
 } from '../repositories/event.repository';
+import { hashPassword } from '../utils/auth.utils';
 
 function addDays(base: Date, days: number): Date {
   const result = new Date(base);
@@ -90,26 +92,175 @@ function buildDemoEvents(now: Date): CreateEventData[] {
   ];
 }
 
+interface DemoUserSeed {
+  name: string;
+  email: string;
+  joinedOffsetDays: number;
+  bookings: Array<{
+    eventCode: string;
+    tickets: number;
+    status: BookingStatus;
+    checkedIn: boolean;
+    bookedOffsetHours: number;
+  }>;
+}
+
+const DEMO_USERS: DemoUserSeed[] = [
+  {
+    name: 'Alex Rivera',
+    email: 'alex@example.com',
+    joinedOffsetDays: -14,
+    bookings: [
+      {
+        eventCode: 'DEMO-CONC-01',
+        tickets: 2,
+        status: 'CONFIRMED',
+        checkedIn: true,
+        bookedOffsetHours: -48,
+      },
+      {
+        eventCode: 'DEMO-CONF-02',
+        tickets: 1,
+        status: 'CANCELLED',
+        checkedIn: false,
+        bookedOffsetHours: -36,
+      },
+    ],
+  },
+  {
+    name: 'Priya Sharma',
+    email: 'priya@example.com',
+    joinedOffsetDays: -10,
+    bookings: [
+      {
+        eventCode: 'DEMO-THTR-04',
+        tickets: 3,
+        status: 'CONFIRMED',
+        checkedIn: false,
+        bookedOffsetHours: -24,
+      },
+      {
+        eventCode: 'DEMO-CONC-05',
+        tickets: 2,
+        status: 'CONFIRMED',
+        checkedIn: true,
+        bookedOffsetHours: -18,
+      },
+    ],
+  },
+  {
+    name: 'Marcus Chen',
+    email: 'marcus@example.com',
+    joinedOffsetDays: -6,
+    bookings: [
+      {
+        eventCode: 'DEMO-CONF-06',
+        tickets: 2,
+        status: 'CONFIRMED',
+        checkedIn: false,
+        bookedOffsetHours: -12,
+      },
+      {
+        eventCode: 'DEMO-PAST-08',
+        tickets: 1,
+        status: 'CONFIRMED',
+        checkedIn: true,
+        bookedOffsetHours: -200,
+      },
+    ],
+  },
+  {
+    name: 'Elena Rostova',
+    email: 'elena@example.com',
+    joinedOffsetDays: -3,
+    bookings: [
+      {
+        eventCode: 'DEMO-SPRT-07',
+        tickets: 4,
+        status: 'CONFIRMED',
+        checkedIn: false,
+        bookedOffsetHours: -6,
+      },
+      {
+        eventCode: 'DEMO-CONC-01',
+        tickets: 2,
+        status: 'CANCELLED',
+        checkedIn: false,
+        bookedOffsetHours: -4,
+      },
+    ],
+  },
+];
+
 /**
- * Idempotently seeds demo upcoming events and one past event for local demos and screenshots.
+ * Idempotently seeds demo events, demo attendee users, and varied bookings (confirmed,
+ * checked-in, and cancelled) for local demos and screenshots.
  */
 export async function seedDemo(
   eventRepository: IEventRepository,
   now: Date = new Date(),
+  db: PrismaClient = prisma,
 ): Promise<Event[]> {
   const demoEvents = buildDemoEvents(now);
-  const seeded: Event[] = [];
+  const seededEvents: Event[] = [];
+  const eventsByCode = new Map<string, Event>();
 
   for (const eventData of demoEvents) {
     const existing = await eventRepository.findByEventCode(eventData.eventCode);
-    if (existing) {
-      seeded.push(existing);
-    } else {
-      seeded.push(await eventRepository.create(eventData));
+    const eventRecord = existing ?? (await eventRepository.create(eventData));
+    seededEvents.push(eventRecord);
+    eventsByCode.set(eventRecord.eventCode, eventRecord);
+  }
+
+  const demoPasswordHash = await hashPassword('DemoUser@123');
+
+  for (const demoUser of DEMO_USERS) {
+    let user = await db.user.findUnique({ where: { email: demoUser.email } });
+    if (!user) {
+      user = await db.user.create({
+        data: {
+          name: demoUser.name,
+          email: demoUser.email,
+          passwordHash: demoPasswordHash,
+          role: 'USER',
+          createdAt: addDays(now, demoUser.joinedOffsetDays),
+        },
+      });
+    }
+
+    const existingBookingCount = await db.booking.count({ where: { userId: user.id } });
+    if (existingBookingCount > 0) {
+      continue;
+    }
+
+    for (const bookingSeed of demoUser.bookings) {
+      const targetEvent = eventsByCode.get(bookingSeed.eventCode);
+      if (!targetEvent) {
+        continue;
+      }
+
+      const bookedAt = new Date(now.getTime() + bookingSeed.bookedOffsetHours * 3600 * 1000);
+      const checkedInAt =
+        bookingSeed.status === 'CONFIRMED' && bookingSeed.checkedIn
+          ? new Date(bookedAt.getTime() + 3600 * 1000)
+          : null;
+
+      await db.booking.create({
+        data: {
+          userId: user.id,
+          eventId: targetEvent.id,
+          tickets: bookingSeed.tickets,
+          totalPrice: Number((targetEvent.ticketPrice * bookingSeed.tickets).toFixed(2)),
+          bookedAt,
+          status: bookingSeed.status,
+          ticketToken: randomUUID(),
+          checkedInAt,
+        },
+      });
     }
   }
 
-  return seeded;
+  return seededEvents;
 }
 
 if (require.main === module) {
@@ -118,11 +269,11 @@ if (require.main === module) {
 
   seedDemo(eventRepository)
     .then((events) => {
-      console.log(`Seeded ${events.length} demo events.`);
+      console.log(`Seeded ${events.length} demo events, demo users, and sample bookings.`);
     })
     .catch((err: unknown) => {
       const message = err instanceof Error ? err.message : String(err);
-      console.error(`Failed to seed demo events: ${message}`);
+      console.error(`Failed to seed demo data: ${message}`);
       process.exitCode = 1;
     })
     .finally(async () => {
