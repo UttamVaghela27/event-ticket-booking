@@ -5,6 +5,7 @@ describe('AdminService', () => {
   const createMockRepo = (): jest.Mocked<IAdminRepository> => ({
     getStats: jest.fn(),
     listUsers: jest.fn(),
+    listBookings: jest.fn(),
   });
 
   it('getStats returns aggregated dashboard metrics from repository', async () => {
@@ -54,5 +55,35 @@ describe('AdminService', () => {
 
     expect(repo.listUsers).toHaveBeenCalledWith({ search: 'alice', page: 1, limit: 10 });
     expect(result).toEqual(expectedPage);
+  });
+
+  it('listBookings forwards combinable filters and pagination params', async () => {
+    const repo = createMockRepo();
+    const expected = {
+      data: [],
+      page: 2,
+      limit: 5,
+      total: 0,
+      totalPages: 1,
+    };
+    repo.listBookings.mockResolvedValue(expected);
+
+    const service = new AdminService(repo);
+    const result = await service.listBookings({
+      eventId: 3,
+      userId: 9,
+      status: 'CONFIRMED',
+      page: 2,
+      limit: 5,
+    });
+
+    expect(repo.listBookings).toHaveBeenCalledWith({
+      eventId: 3,
+      userId: 9,
+      status: 'CONFIRMED',
+      page: 2,
+      limit: 5,
+    });
+    expect(result).toEqual(expected);
   });
 });
