@@ -216,4 +216,12 @@ describe('AdminPage', () => {
     });
     expect(await screen.findByText(/added 50 seats/i)).toBeInTheDocument();
   });
+
+  it('renders Attendees links pointing to /admin/events/:id/attendees', async () => {
+    vi.mocked(eventsApi.listAllForAdmin).mockResolvedValue(sampleEvents);
+    renderAdminPage();
+
+    const attendeesLinks = await screen.findAllByRole('link', { name: /attendees/i });
+    expect(attendeesLinks[0]).toHaveAttribute('href', '/admin/events/1/attendees');
+  });
 });
