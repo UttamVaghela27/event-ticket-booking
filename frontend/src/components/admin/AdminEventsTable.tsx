@@ -1,4 +1,5 @@
-import { Pencil, PlusCircle, Trash2 } from 'lucide-react';
+import { Pencil, PlusCircle, Trash2, Users } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { EventItem } from '../../types/event.types';
 import {
   formatCurrency,
@@ -64,6 +65,13 @@ export function AdminEventsTable({
                 </td>
                 <td className="px-4 py-3.5">
                   <div className="flex items-center justify-end gap-2">
+                    <Link
+                      to={`/admin/events/${event.id}/attendees`}
+                      className="inline-flex items-center gap-1 rounded-lg border border-violet-400/35 bg-violet-500/15 px-2.5 py-1 text-xs font-semibold text-violet-200 transition hover:bg-violet-500/25 focus:outline-none focus:ring-2 focus:ring-cyan-400"
+                    >
+                      <Users className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>Attendees</span>
+                    </Link>
                     <button
                       type="button"
                       onClick={() => onEdit(event)}
@@ -120,6 +128,12 @@ export function AdminEventsTable({
               <span>{event.seatsAvailable} seats left</span>
             </div>
             <div className="mt-4 flex flex-wrap gap-2 border-t border-white/10 pt-3">
+              <Link
+                to={`/admin/events/${event.id}/attendees`}
+                className="rounded-lg border border-violet-400/35 bg-violet-500/15 px-3 py-1.5 text-xs font-semibold text-violet-200 focus:outline-none focus:ring-2 focus:ring-cyan-400"
+              >
+                Attendees
+              </Link>
               <button
                 type="button"
                 onClick={() => onEdit(event)}

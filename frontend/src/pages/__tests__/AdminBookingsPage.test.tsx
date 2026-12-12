@@ -102,7 +102,25 @@ describe('AdminBookingsPage', () => {
   it('filters by event and status, resets filters on Clear click, and paginates', async () => {
     const user = userEvent.setup();
     vi.mocked(adminApi.listBookings).mockResolvedValue({
-      bookings: [],
+      bookings: [
+        {
+          id: 502,
+          tickets: 1,
+          totalPrice: 50,
+          bookedAt: '2026-07-01T14:00:00.000Z',
+          status: 'CONFIRMED',
+          checkedInAt: null,
+          user: { id: 10, name: 'Alex Rivera', email: 'alex@example.com' },
+          event: {
+            id: 1,
+            eventCode: 'EVT-101',
+            name: 'Synthwave Live',
+            venue: 'Main Arena',
+            category: 'concert',
+            dateTime: '2026-08-10T19:00:00.000Z',
+          },
+        },
+      ],
       pagination: { page: 1, limit: 10, total: 20, totalPages: 2 },
     });
 
