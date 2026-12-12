@@ -4,6 +4,7 @@ import { AdminService } from '../../src/services/admin.service';
 describe('AdminService', () => {
   const createMockRepo = (): jest.Mocked<IAdminRepository> => ({
     getStats: jest.fn(),
+    listUsers: jest.fn(),
   });
 
   it('getStats returns aggregated dashboard metrics from repository', async () => {
@@ -25,5 +26,33 @@ describe('AdminService', () => {
 
     expect(repo.getStats).toHaveBeenCalledTimes(1);
     expect(result).toEqual(expectedStats);
+  });
+
+  it('listUsers forwards search/pagination params and returns repository payload', async () => {
+    const repo = createMockRepo();
+    const expectedPage = {
+      data: [
+        {
+          id: 2,
+          name: 'Alice',
+          email: 'alice@example.com',
+          role: 'USER' as const,
+          createdAt: new Date('2026-06-01T10:00:00.000Z'),
+          bookingsCount: 2,
+          totalSpent: 150,
+        },
+      ],
+      page: 1,
+      limit: 10,
+      total: 1,
+      totalPages: 1,
+    };
+    repo.listUsers.mockResolvedValue(expectedPage);
+
+    const service = new AdminService(repo);
+    const result = await service.listUsers({ search: 'alice', page: 1, limit: 10 });
+
+    expect(repo.listUsers).toHaveBeenCalledWith({ search: 'alice', page: 1, limit: 10 });
+    expect(result).toEqual(expectedPage);
   });
 });
