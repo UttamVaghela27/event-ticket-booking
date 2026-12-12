@@ -1,4 +1,4 @@
-import { Prisma, PrismaClient, Role } from '@prisma/client';
+import { BookingStatus, Prisma, PrismaClient, Role } from '@prisma/client';
 
 export interface AdminDashboardStats {
   totalUsers: number;
@@ -21,6 +21,27 @@ export interface AdminUserListItem {
   totalSpent: number;
 }
 
+export interface AdminBookingListItem {
+  id: number;
+  tickets: number;
+  totalPrice: number;
+  status: BookingStatus;
+  bookedAt: Date;
+  checkedInAt: Date | null;
+  user: {
+    id: number;
+    name: string;
+    email: string;
+  };
+  event: {
+    id: number;
+    name: string;
+    eventCode: string;
+    venue: string;
+    dateTime: Date;
+  };
+}
+
 export interface PaginatedResult<T> {
   data: T[];
   page: number;
@@ -36,6 +57,13 @@ export interface IAdminRepository {
     page: number;
     limit: number;
   }): Promise<PaginatedResult<AdminUserListItem>>;
+  listBookings(params: {
+    eventId?: number;
+    userId?: number;
+    status?: BookingStatus;
+    page: number;
+    limit: number;
+  }): Promise<PaginatedResult<AdminBookingListItem>>;
 }
 
 function roundCurrency(amount: number): number {
@@ -155,6 +183,58 @@ export class PrismaAdminRepository implements IAdminRepository {
       bookingsCount: row._count.bookings,
       totalSpent: spentByUserId.get(row.id) ?? 0,
     }));
+
+    return buildPaginatedResult(data, params.page, params.limit, total);
+  }
+
+  async listBookings(params: {
+    eventId?: number;
+    userId?: number;
+    status?: BookingStatus;
+    page: number;
+    limit: number;
+  }): Promise<PaginatedResult<AdminBookingListItem>> {
+    const where: Prisma.BookingWhereInput = {
+      ...(params.eventId !== undefined ? { eventId: params.eventId } : {}),
+      ...(params.userId !== undefined ? { userId: params.userId } : {}),
+      ...(params.status !== undefined ? { status: params.status } : {}),
+    };
+
+    const skip = (params.page - 1) * params.limit;
+
+    const [total, data] = await Promise.all([
+      this.db.booking.count({ where }),
+      this.db.booking.findMany({
+        where,
+        skip,
+        take: params.limit,
+        orderBy: [{ bookedAt: 'desc' }, { id: 'desc' }],
+        select: {
+          id: true,
+          tickets: true,
+          totalPrice: true,
+          status: true,
+          bookedAt: true,
+          checkedInAt: true,
+          user: {
+            select: {
+              id: true,
+              name: true,
+              email: true,
+            },
+          },
+          event: {
+            select: {
+              id: true,
+              name: true,
+              eventCode: true,
+              venue: true,
+              dateTime: true,
+            },
+          },
+        },
+      }),
+    ]);
 
     return buildPaginatedResult(data, params.page, params.limit, total);
   }

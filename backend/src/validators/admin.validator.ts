@@ -1,5 +1,18 @@
 import { z } from 'zod';
 
+function emptyToUndefined(value: unknown): unknown {
+  return typeof value === 'string' && value.trim() === '' ? undefined : value;
+}
+
+const optionalPositiveInt = z.preprocess(
+  emptyToUndefined,
+  z.coerce
+    .number()
+    .int('id filter must be an integer')
+    .positive('id filter must be positive')
+    .optional(),
+);
+
 /**
  * Shared pagination query fields reused across paginated /api/admin list endpoints.
  */
@@ -21,3 +34,12 @@ export const adminUsersQuerySchema = z.object({
   ...adminPaginationFields,
 });
 
+/**
+ * Query parameter validator for GET /api/admin/bookings.
+ */
+export const adminBookingsQuerySchema = z.object({
+  eventId: optionalPositiveInt,
+  userId: optionalPositiveInt,
+  status: z.preprocess(emptyToUndefined, z.enum(['CONFIRMED', 'CANCELLED']).optional()),
+  ...adminPaginationFields,
+});
