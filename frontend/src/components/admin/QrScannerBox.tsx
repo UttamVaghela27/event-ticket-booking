@@ -13,6 +13,7 @@ interface CameraOption {
 }
 
 const QR_READER_ELEMENT_ID = 'qr-reader';
+const SCAN_CONFIG = { fps: 10, qrbox: { width: 220, height: 220 } };
 
 const CAMERA_ERROR_RULES: ReadonlyArray<{
   names: readonly string[];
@@ -51,6 +52,19 @@ function mapCameraErrorMessage(err: unknown): string {
   );
 }
 
+function formatErrorDetail(err: unknown): string {
+  if (err instanceof Error) {
+    return `${err.name || 'Error'}: ${err.message || 'Unknown error'}`;
+  }
+  return String(err ?? 'Unknown camera error');
+}
+
+function isOverconstrainedError(err: unknown): boolean {
+  const errName = err instanceof Error ? err.name : '';
+  const errMessage = err instanceof Error ? err.message : String(err ?? '');
+  return errName === 'OverconstrainedError' || /overconstrained/i.test(errMessage);
+}
+
 function pickPreferredCameraId(cameras: CameraOption[]): string {
   const rear = cameras.find((cam) => /back|rear|environment/i.test(cam.label));
   return (rear ?? cameras[0])?.id ?? '';
@@ -58,8 +72,7 @@ function pickPreferredCameraId(cameras: CameraOption[]): string {
 
 /**
  * Camera QR scanner component wrapping html5-qrcode.
- * Keeps #qr-reader strictly owned by html5-qrcode (always mounted, zero React children)
- * and serializes start/stop/clear operations across StrictMode and unmounts.
+ * Keeps #qr-reader mounted and visibly sized so html5-qrcode can measure and render <video>.
  */
 export function QrScannerBox({ paused, onScan }: QrScannerBoxProps) {
   const [cameras, setCameras] = useState<CameraOption[]>([]);
@@ -67,6 +80,7 @@ export function QrScannerBox({ paused, onScan }: QrScannerBoxProps) {
   const [isScanning, setIsScanning] = useState(false);
   const [isStarting, setIsStarting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [errorDetail, setErrorDetail] = useState<string | null>(null);
 
   const scannerRef = useRef<Html5Qrcode | null>(null);
   const startPromiseRef = useRef<Promise<unknown> | null>(null);
@@ -171,17 +185,39 @@ export function QrScannerBox({ paused, onScan }: QrScannerBoxProps) {
     }
   }, [paused]);
 
+  const startWithTarget = useCallback(
+    async (scanner: Html5Qrcode, target: string | MediaTrackConstraints) => {
+      const startPromise = scanner.start(
+        target,
+        SCAN_CONFIG,
+        (decodedText) => {
+          if (!pausedRef.current) {
+            onScanRef.current(decodedText);
+          }
+        },
+        () => {
+          // Per-frame decode misses are expected until a QR code is visible.
+        },
+      );
+
+      startPromiseRef.current = startPromise;
+      await startPromise;
+    },
+    [],
+  );
+
   const handleStart = async () => {
     if (startingRef.current || isScanningRef.current) {
       return;
     }
 
     setErrorMessage(null);
+    setErrorDetail(null);
 
     if (!window.isSecureContext) {
-      setErrorMessage(
-        'Camera scanning requires HTTPS or localhost. Use the manual token input instead.',
-      );
+      const msg = 'Camera scanning requires HTTPS or localhost. Use the manual token input instead.';
+      setErrorMessage(msg);
+      setErrorDetail('SecurityError: Camera requires HTTPS or localhost');
       return;
     }
 
@@ -189,27 +225,27 @@ export function QrScannerBox({ paused, onScan }: QrScannerBoxProps) {
     setIsStarting(true);
 
     const scanner = getOrCreateScanner();
-    const cameraTarget: string | MediaTrackConstraints = selectedCameraId
+    const initialTarget: string | MediaTrackConstraints = selectedCameraId
       ? selectedCameraId
       : { facingMode: 'environment' };
 
-    const startPromise = scanner.start(
-      cameraTarget,
-      { fps: 10, qrbox: { width: 240, height: 240 } },
-      (decodedText) => {
-        if (!pausedRef.current) {
-          onScanRef.current(decodedText);
-        }
-      },
-      () => {
-        // Per-frame decode misses are expected until a QR code is visible.
-      },
-    );
-
-    startPromiseRef.current = startPromise;
-
     try {
-      await startPromise;
+      try {
+        await startWithTarget(scanner, initialTarget);
+      } catch (firstErr) {
+        console.error('QR scanner start failed:', firstErr);
+
+        if (isOverconstrainedError(firstErr) && typeof Html5Qrcode.getCameras === 'function') {
+          const detected = await Html5Qrcode.getCameras().catch(() => []);
+          const fallbackId = cameras[0]?.id ?? detected[0]?.id;
+          if (!fallbackId) {
+            throw firstErr;
+          }
+          await startWithTarget(scanner, fallbackId);
+        } else {
+          throw firstErr;
+        }
+      }
 
       if (!mountedRef.current) {
         return;
@@ -218,10 +254,12 @@ export function QrScannerBox({ paused, onScan }: QrScannerBoxProps) {
       isScanningRef.current = true;
       setIsScanning(true);
     } catch (err) {
+      console.error('QR scanner failed to start:', err);
       isScanningRef.current = false;
       if (mountedRef.current) {
         setIsScanning(false);
         setErrorMessage(mapCameraErrorMessage(err));
+        setErrorDetail(formatErrorDetail(err));
       }
     } finally {
       startPromiseRef.current = null;
@@ -231,6 +269,14 @@ export function QrScannerBox({ paused, onScan }: QrScannerBoxProps) {
       }
     }
   };
+
+  const statusText = errorDetail
+    ? errorDetail
+    : isStarting
+      ? 'Camera starting...'
+      : isScanning
+        ? 'Camera active'
+        : 'Camera idle';
 
   return (
     <div className="rounded-3xl border border-white/10 bg-slate-900/70 p-6 backdrop-blur-xl">
@@ -306,15 +352,12 @@ export function QrScannerBox({ paused, onScan }: QrScannerBoxProps) {
         </div>
       )}
 
-      <div className="relative mt-4 min-h-[240px] overflow-hidden rounded-2xl border border-white/10 bg-[#05060c]">
-        {/* html5-qrcode owns #qr-reader exclusively: always mounted, no React children. */}
-        <div
-          id={QR_READER_ELEMENT_ID}
-          className={isScanning ? 'block min-h-[240px] w-full' : 'hidden'}
-        />
+      <div className="relative mt-4 min-h-[280px] overflow-hidden rounded-2xl border border-white/10 bg-[#05060c]">
+        {/* html5-qrcode owns #qr-reader exclusively: always mounted and non-hidden so video gets real layout dimensions. */}
+        <div id={QR_READER_ELEMENT_ID} className="min-h-[280px] w-full" />
 
         {!isScanning && (
-          <div className="flex min-h-[240px] flex-col items-center justify-center px-4 py-12 text-center">
+          <div className="absolute inset-0 flex flex-col items-center justify-center bg-[#05060c] px-4 py-12 text-center">
             <Camera className="h-10 w-10 text-slate-600" aria-hidden="true" />
             <p className="mt-3 text-sm text-slate-400">
               {isStarting
@@ -334,6 +377,19 @@ export function QrScannerBox({ paused, onScan }: QrScannerBoxProps) {
           </div>
         )}
       </div>
+
+      <p
+        data-testid="camera-status"
+        className={`mt-2.5 text-xs font-medium ${
+          errorDetail
+            ? 'text-rose-300'
+            : isScanning
+              ? 'text-emerald-300'
+              : 'text-slate-400'
+        }`}
+      >
+        {statusText}
+      </p>
     </div>
   );
 }
