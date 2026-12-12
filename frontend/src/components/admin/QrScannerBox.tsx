@@ -14,36 +14,41 @@ interface CameraOption {
 
 const QR_READER_ELEMENT_ID = 'qr-reader';
 
+const CAMERA_ERROR_RULES: ReadonlyArray<{
+  names: readonly string[];
+  pattern: RegExp;
+  message: string;
+}> = [
+  {
+    names: ['NotAllowedError', 'PermissionDeniedError'],
+    pattern: /permission|denied/i,
+    message: 'Camera permission was denied. Allow camera access or use the manual token input.',
+  },
+  {
+    names: ['NotFoundError', 'DevicesNotFoundError'],
+    pattern: /not found|no camera/i,
+    message: 'No camera was found on this device. Use the manual token input below.',
+  },
+  {
+    names: ['NotReadableError', 'TrackStartError', 'AbortError'],
+    pattern: /in use|could not start video source|abort/i,
+    message:
+      'Camera appears to be in use by another app or tab. Close it and retry, or paste the token manually.',
+  },
+];
+
 function mapCameraErrorMessage(err: unknown): string {
   const errName = err instanceof Error ? err.name : '';
   const errMessage = err instanceof Error ? err.message : String(err ?? '');
 
-  if (
-    errName === 'NotAllowedError' ||
-    errName === 'PermissionDeniedError' ||
-    /permission|denied/i.test(errMessage)
-  ) {
-    return 'Camera permission was denied. Allow camera access or use the manual token input.';
-  }
+  const matched = CAMERA_ERROR_RULES.find(
+    (rule) => rule.names.includes(errName) || rule.pattern.test(errMessage),
+  );
 
-  if (
-    errName === 'NotFoundError' ||
-    errName === 'DevicesNotFoundError' ||
-    /not found|no camera/i.test(errMessage)
-  ) {
-    return 'No camera was found on this device. Use the manual token input below.';
-  }
-
-  if (
-    errName === 'NotReadableError' ||
-    errName === 'TrackStartError' ||
-    errName === 'AbortError' ||
-    /in use|could not start video source|abort/i.test(errMessage)
-  ) {
-    return 'Camera appears to be in use by another app or tab. Close it and retry, or paste the token manually.';
-  }
-
-  return 'Unable to start camera scanner. Try again or paste the ticket token manually.';
+  return (
+    matched?.message ??
+    'Unable to start camera scanner. Try again or paste the ticket token manually.'
+  );
 }
 
 function pickPreferredCameraId(cameras: CameraOption[]): string {
