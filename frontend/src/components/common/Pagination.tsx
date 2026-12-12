@@ -1,16 +1,16 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { PaginationMeta } from '../../types/admin.types';
 
 interface PaginationProps {
-  pagination: PaginationMeta;
+  page: number;
+  totalPages: number;
+  total: number;
   onPageChange: (nextPage: number) => void;
 }
 
 /**
  * Accessible dark-neon pagination bar for admin tables and card lists.
  */
-export function Pagination({ pagination, onPageChange }: PaginationProps) {
-  const { page, totalPages, total } = pagination;
+export function Pagination({ page, totalPages, total, onPageChange }: PaginationProps) {
   const isFirst = page <= 1;
   const isLast = page >= totalPages;
 
@@ -46,3 +46,4 @@ export function Pagination({ pagination, onPageChange }: PaginationProps) {
     </div>
   );
 }
+

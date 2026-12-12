@@ -1,5 +1,4 @@
 import {
-  AlertCircle,
   CalendarDays,
   CheckCircle2,
   DollarSign,
@@ -12,6 +11,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { adminApi } from '../api/admin.api';
 import { getApiErrorMessage } from '../api/client';
+import { AdminErrorCard } from '../components/admin/AdminErrorCard';
 import { AdminSubNav } from '../components/admin/AdminSubNav';
 import { AdminStatsResponse } from '../types/admin.types';
 import { formatCurrency } from '../utils/formatters';
@@ -19,7 +19,7 @@ import { formatCurrency } from '../utils/formatters';
 interface StatCardDefinition {
   key: keyof AdminStatsResponse;
   label: string;
-  subtitle: string;
+  getSubtitle: (stats: AdminStatsResponse) => string;
   gradientClass: string;
   Icon: typeof Users;
   format?: (val: number) => string;
@@ -29,35 +29,35 @@ const STAT_CARDS: StatCardDefinition[] = [
   {
     key: 'totalUsers',
     label: 'Total Users',
-    subtitle: 'Registered attendee accounts',
+    getSubtitle: () => 'Registered attendee accounts',
     gradientClass: 'from-violet-500 to-fuchsia-500',
     Icon: Users,
   },
   {
     key: 'totalEvents',
     label: 'Total Events',
-    subtitle: 'Active & past catalogue',
+    getSubtitle: () => 'Active & past catalogue',
     gradientClass: 'from-cyan-500 to-blue-500',
     Icon: CalendarDays,
   },
   {
     key: 'totalBookings',
     label: 'Total Bookings',
-    subtitle: 'Confirmed & cancelled orders',
+    getSubtitle: (s) => `${s.confirmedBookings} confirmed · ${s.cancelledBookings} cancelled`,
     gradientClass: 'from-fuchsia-500 to-pink-500',
     Icon: TicketCheck,
   },
   {
     key: 'ticketsSold',
     label: 'Tickets Sold',
-    subtitle: 'Active confirmed seats issued',
+    getSubtitle: () => 'Confirmed seats issued',
     gradientClass: 'from-indigo-500 to-cyan-400',
     Icon: Ticket,
   },
   {
-    key: 'totalRevenue',
+    key: 'revenue',
     label: 'Total Revenue',
-    subtitle: 'Confirmed ticket sales',
+    getSubtitle: () => 'Confirmed booking revenue',
     gradientClass: 'from-emerald-400 to-cyan-500',
     Icon: DollarSign,
     format: formatCurrency,
@@ -65,14 +65,14 @@ const STAT_CARDS: StatCardDefinition[] = [
   {
     key: 'checkedInCount',
     label: 'Checked In',
-    subtitle: 'QR passes verified at gate',
+    getSubtitle: () => 'QR passes scanned at gate',
     gradientClass: 'from-amber-400 to-fuchsia-500',
     Icon: CheckCircle2,
   },
 ];
 
 /**
- * Admin landing dashboard summarizing platform users, events, sales, revenue, and check-ins.
+ * Admin landing dashboard summarizing platform users, events, bookings, revenue, and check-ins.
  */
 export function AdminDashboardPage() {
   const [stats, setStats] = useState<AdminStatsResponse | null>(null);
@@ -140,19 +140,11 @@ export function AdminDashboardPage() {
           ))}
         </div>
       ) : errorMessage ? (
-        <div className="rounded-2xl border border-rose-500/35 bg-rose-500/10 p-8 text-center backdrop-blur-xl">
-          <AlertCircle className="mx-auto h-10 w-10 text-rose-300" aria-hidden="true" />
-          <h2 className="mt-3 text-lg font-semibold text-white">Unable to load dashboard stats</h2>
-          <p className="mt-1 text-sm text-rose-200">{errorMessage}</p>
-          <button
-            type="button"
-            onClick={() => void loadStats()}
-            className="mt-5 inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-violet-500 via-fuchsia-500 to-cyan-500 px-4 py-2 text-sm font-semibold text-white shadow-[0_0_20px_rgba(139,92,246,0.35)] hover:brightness-110 focus:outline-none focus:ring-2 focus:ring-cyan-400"
-          >
-            <RefreshCw className="h-4 w-4" aria-hidden="true" />
-            <span>Try again</span>
-          </button>
-        </div>
+        <AdminErrorCard
+          title="Unable to load dashboard stats"
+          message={errorMessage}
+          onRetry={() => void loadStats()}
+        />
       ) : (
         stats && (
           <>
@@ -160,7 +152,7 @@ export function AdminDashboardPage() {
               aria-label="Platform statistics"
               className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3"
             >
-              {STAT_CARDS.map(({ key, label, subtitle, gradientClass, Icon, format }) => {
+              {STAT_CARDS.map(({ key, label, getSubtitle, gradientClass, Icon, format }) => {
                 const rawValue = stats[key];
                 const displayValue = format ? format(rawValue) : String(rawValue);
 
@@ -177,7 +169,7 @@ export function AdminDashboardPage() {
                         <p className="mt-2 font-display text-3xl font-bold text-white">
                           {displayValue}
                         </p>
-                        <p className="mt-1 text-xs text-slate-400">{subtitle}</p>
+                        <p className="mt-1 text-xs text-slate-400">{getSubtitle(stats)}</p>
                       </div>
 
                       <div
@@ -235,3 +227,4 @@ export function AdminDashboardPage() {
     </main>
   );
 }
+

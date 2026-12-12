@@ -71,8 +71,8 @@ describe('AdminDashboardPage', () => {
     expect(screen.getByText(/total events/i)).toBeInTheDocument();
     expect(screen.getByText(/total bookings/i)).toBeInTheDocument();
     expect(screen.getByText(/tickets sold/i)).toBeInTheDocument();
-    expect(screen.getByText(/revenue/i)).toBeInTheDocument();
-    expect(screen.getByText(/checked in/i)).toBeInTheDocument();
+    expect(screen.getByText(/^total revenue$/i)).toBeInTheDocument();
+    expect(screen.getByText(/^checked in$/i)).toBeInTheDocument();
   });
 
   it('renders loading skeletons and retries on error', async () => {
@@ -100,3 +100,4 @@ describe('AdminDashboardPage', () => {
     });
   });
 });
+

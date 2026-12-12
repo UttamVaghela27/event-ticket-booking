@@ -10,7 +10,7 @@ const ADMIN_TABS = [
 ] as const;
 
 /**
- * Secondary horizontal navigation shared across all Admin console pages.
+ * Secondary horizontal navigation bar shared across all Admin console views.
  */
 export function AdminSubNav() {
   return (
@@ -38,3 +38,4 @@ export function AdminSubNav() {
     </nav>
   );
 }
+

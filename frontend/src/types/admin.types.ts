@@ -1,4 +1,10 @@
-export interface PaginationMeta {
+export interface PaginationQuery {
+  page?: number;
+  limit?: number;
+}
+
+export interface PaginatedResponse<T> {
+  data: T[];
   page: number;
   limit: number;
   total: number;
@@ -9,8 +15,10 @@ export interface AdminStatsResponse {
   totalUsers: number;
   totalEvents: number;
   totalBookings: number;
+  confirmedBookings: number;
+  cancelledBookings: number;
   ticketsSold: number;
-  totalRevenue: number;
+  revenue: number;
   checkedInCount: number;
 }
 
@@ -24,9 +32,14 @@ export interface AdminUserSummary {
   totalSpent: number;
 }
 
-export interface AdminUsersListResponse {
-  users: AdminUserSummary[];
-  pagination: PaginationMeta;
+export type AdminUsersListResponse = PaginatedResponse<AdminUserSummary>;
+
+export interface AdminEventSummary {
+  id: number;
+  name: string;
+  eventCode: string;
+  venue: string;
+  dateTime: string;
 }
 
 export interface AdminUserBookingItem {
@@ -36,14 +49,7 @@ export interface AdminUserBookingItem {
   bookedAt: string;
   status: 'CONFIRMED' | 'CANCELLED';
   checkedInAt: string | null;
-  event: {
-    id: number;
-    eventCode: string;
-    name: string;
-    venue: string;
-    category: string;
-    dateTime: string;
-  };
+  event: AdminEventSummary;
 }
 
 export interface AdminUserDetailResponse {
@@ -63,26 +69,15 @@ export interface AdminBookingItem {
     name: string;
     email: string;
   };
-  event: {
-    id: number;
-    eventCode: string;
-    name: string;
-    venue: string;
-    category: string;
-    dateTime: string;
-  };
+  event: AdminEventSummary;
 }
 
-export interface AdminBookingsListResponse {
-  bookings: AdminBookingItem[];
-  pagination: PaginationMeta;
-}
+export type AdminBookingsListResponse = PaginatedResponse<AdminBookingItem>;
 
-export interface AdminBookingsFilterParams {
+export interface AdminBookingsFilterParams extends PaginationQuery {
   eventId?: number;
+  userId?: number;
   status?: 'CONFIRMED' | 'CANCELLED' | '';
-  page?: number;
-  limit?: number;
 }
 
 export interface AdminEventAttendee {
@@ -91,9 +86,7 @@ export interface AdminEventAttendee {
   name: string;
   email: string;
   tickets: number;
-  totalPrice: number;
   bookedAt: string;
-  status: 'CONFIRMED' | 'CANCELLED';
   checkedInAt: string | null;
 }
 
@@ -110,11 +103,9 @@ export interface AdminEventAttendeesResponse {
   };
   summary: {
     totalBookings: number;
-    confirmedBookings: number;
-    cancelledBookings: number;
-    totalTicketsSold: number;
-    checkedInCount: number;
-    totalRevenue: number;
+    ticketsSold: number;
+    checkedIn: number;
   };
   attendees: AdminEventAttendee[];
 }
+

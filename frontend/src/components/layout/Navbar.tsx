@@ -1,8 +1,8 @@
 import { LogOut, QrCode, ShieldCheck, Ticket } from 'lucide-react';
-import { Link, NavLink } from 'react-router-dom';
+import { Link, NavLink, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 
-function navLinkClass({ isActive }: { isActive: boolean }): string {
+function navLinkStyle(isActive: boolean): string {
   return `rounded-xl px-3 py-1.5 text-sm font-medium transition focus:outline-none focus:ring-2 focus:ring-cyan-400 ${
     isActive
       ? 'border border-violet-400/40 bg-violet-500/20 text-white shadow-[0_0_14px_rgba(139,92,246,0.25)]'
@@ -10,12 +10,19 @@ function navLinkClass({ isActive }: { isActive: boolean }): string {
   }`;
 }
 
+function navLinkClass({ isActive }: { isActive: boolean }): string {
+  return navLinkStyle(isActive);
+}
+
 /**
  * Sticky blurred neon navigation bar displaying role-aware links and session controls.
  */
 export function Navbar() {
   const { isAuthenticated, user, logout } = useAuth();
+  const location = useLocation();
   const isAdmin = user?.role === 'ADMIN';
+  const isAdminAreaActive =
+    location.pathname.startsWith('/admin') && !location.pathname.startsWith('/admin/verify');
 
   return (
     <header className="sticky top-0 z-30 border-b border-white/10 bg-[#07080f]/80 backdrop-blur-xl">
@@ -47,7 +54,7 @@ export function Navbar() {
 
               {isAdmin && (
                 <>
-                  <NavLink to="/admin" end className={navLinkClass}>
+                  <NavLink to="/admin" className={() => navLinkStyle(isAdminAreaActive)}>
                     <span className="inline-flex items-center gap-1.5">
                       <ShieldCheck className="h-4 w-4 text-violet-300" aria-hidden="true" />
                       <span>Admin</span>

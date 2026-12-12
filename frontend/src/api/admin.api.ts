@@ -38,6 +38,7 @@ export const adminApi = {
     const { data } = await apiClient.get<AdminBookingsListResponse>('/api/admin/bookings', {
       params: {
         ...(params.eventId ? { eventId: params.eventId } : {}),
+        ...(params.userId ? { userId: params.userId } : {}),
         ...(params.status ? { status: params.status } : {}),
         page: params.page ?? 1,
         limit: params.limit ?? 10,
@@ -53,3 +54,4 @@ export const adminApi = {
     return data;
   },
 };
+
