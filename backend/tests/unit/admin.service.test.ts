@@ -1,3 +1,4 @@
+import { NotFoundError } from '../../src/errors/AppError';
 import { IAdminRepository } from '../../src/repositories/admin.repository';
 import { AdminService } from '../../src/services/admin.service';
 
@@ -6,6 +7,7 @@ describe('AdminService', () => {
     getStats: jest.fn(),
     listUsers: jest.fn(),
     listBookings: jest.fn(),
+    getUserDetail: jest.fn(),
   });
 
   it('getStats returns aggregated dashboard metrics from repository', async () => {
@@ -85,5 +87,26 @@ describe('AdminService', () => {
       limit: 5,
     });
     expect(result).toEqual(expected);
+  });
+
+  it('getUserDetail returns user with bookings and throws NotFoundError when missing', async () => {
+    const repo = createMockRepo();
+    const expectedDetail = {
+      user: {
+        id: 7,
+        name: 'Alice',
+        email: 'alice@example.com',
+        role: 'USER' as const,
+        createdAt: new Date('2026-06-01T10:00:00.000Z'),
+        bookingsCount: 1,
+        totalSpent: 100,
+      },
+      bookings: [],
+    };
+    repo.getUserDetail.mockResolvedValueOnce(expectedDetail).mockResolvedValueOnce(null);
+
+    const service = new AdminService(repo);
+    await expect(service.getUserDetail(7)).resolves.toEqual(expectedDetail);
+    await expect(service.getUserDetail(999)).rejects.toThrow(NotFoundError);
   });
 });
