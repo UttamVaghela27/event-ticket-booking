@@ -15,8 +15,8 @@ export interface BootstrapOptions {
 }
 
 async function defaultCheckSchemaReady(): Promise<void> {
-  // Ensures both base tables and latest Booking columns exist in the SQLite database.
-  await prisma.$queryRawUnsafe('SELECT 1 FROM "User" LIMIT 1');
+  // Ensures both base tables and latest columns exist in the SQLite database.
+  await prisma.$queryRawUnsafe('SELECT "createdAt" FROM "User" LIMIT 1');
   await prisma.$queryRawUnsafe('SELECT "ticketToken" FROM "Booking" LIMIT 1');
 }
 
