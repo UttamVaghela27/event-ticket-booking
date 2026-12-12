@@ -9,7 +9,9 @@ import {
 } from '../helpers/auth.helper';
 
 describe('Admin Overview Endpoints (/api/admin/*)', () => {
-  const testApp = createApp();
+  const testApp = createApp({
+    clock: { now: () => new Date('2026-06-01T12:00:00.000Z') },
+  });
 
   beforeEach(async () => {
     await resetDatabase();
