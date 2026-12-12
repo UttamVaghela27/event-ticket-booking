@@ -47,11 +47,8 @@ describe('AdminEventAttendeesPage', () => {
       },
       summary: {
         totalBookings: 2,
-        confirmedBookings: 2,
-        cancelledBookings: 0,
-        totalTicketsSold: 5,
-        checkedInCount: 1,
-        totalRevenue: 300,
+        ticketsSold: 5,
+        checkedIn: 1,
       },
       attendees: [
         {
@@ -60,9 +57,7 @@ describe('AdminEventAttendeesPage', () => {
           name: 'Priya Sharma',
           email: 'priya@example.com',
           tickets: 3,
-          totalPrice: 180,
           bookedAt: '2026-07-01T10:00:00.000Z',
-          status: 'CONFIRMED',
           checkedInAt: '2026-07-02T19:00:00.000Z',
         },
         {
@@ -71,9 +66,7 @@ describe('AdminEventAttendeesPage', () => {
           name: 'Elena Rostova',
           email: 'elena@example.com',
           tickets: 2,
-          totalPrice: 120,
           bookedAt: '2026-07-01T11:00:00.000Z',
-          status: 'CONFIRMED',
           checkedInAt: null,
         },
       ],
@@ -82,8 +75,9 @@ describe('AdminEventAttendeesPage', () => {
     renderAttendeesPage();
 
     expect(await screen.findByRole('heading', { name: 'Midnight Synthwave' })).toBeInTheDocument();
-    expect(screen.getByText('$300.00')).toBeInTheDocument();
+    expect(screen.getByText('2')).toBeInTheDocument();
     expect(screen.getByText('5')).toBeInTheDocument();
+    expect(screen.getByText('1')).toBeInTheDocument();
     expect(screen.getAllByText('Priya Sharma').length).toBeGreaterThan(0);
     expect(screen.getAllByText('priya@example.com').length).toBeGreaterThan(0);
     expect(screen.getAllByText('Elena Rostova').length).toBeGreaterThan(0);
@@ -108,11 +102,8 @@ describe('AdminEventAttendeesPage', () => {
         },
         summary: {
           totalBookings: 0,
-          confirmedBookings: 0,
-          cancelledBookings: 0,
-          totalTicketsSold: 0,
-          checkedInCount: 0,
-          totalRevenue: 0,
+          ticketsSold: 0,
+          checkedIn: 0,
         },
         attendees: [],
       });
@@ -127,3 +118,4 @@ describe('AdminEventAttendeesPage', () => {
     });
   });
 });
+

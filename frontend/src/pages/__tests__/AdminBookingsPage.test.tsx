@@ -68,7 +68,7 @@ describe('AdminBookingsPage', () => {
 
   it('renders paginated bookings with user, event, status, and checked-in badges', async () => {
     vi.mocked(adminApi.listBookings).mockResolvedValue({
-      bookings: [
+      data: [
         {
           id: 501,
           tickets: 2,
@@ -82,12 +82,14 @@ describe('AdminBookingsPage', () => {
             eventCode: 'EVT-101',
             name: 'Synthwave Live',
             venue: 'Main Arena',
-            category: 'concert',
             dateTime: '2026-08-10T19:00:00.000Z',
           },
         },
       ],
-      pagination: { page: 1, limit: 10, total: 1, totalPages: 1 },
+      page: 1,
+      limit: 10,
+      total: 1,
+      totalPages: 1,
     });
 
     renderBookingsPage();
@@ -102,7 +104,7 @@ describe('AdminBookingsPage', () => {
   it('filters by event and status, resets filters on Clear click, and paginates', async () => {
     const user = userEvent.setup();
     vi.mocked(adminApi.listBookings).mockResolvedValue({
-      bookings: [
+      data: [
         {
           id: 502,
           tickets: 1,
@@ -116,12 +118,14 @@ describe('AdminBookingsPage', () => {
             eventCode: 'EVT-101',
             name: 'Synthwave Live',
             venue: 'Main Arena',
-            category: 'concert',
             dateTime: '2026-08-10T19:00:00.000Z',
           },
         },
       ],
-      pagination: { page: 1, limit: 10, total: 20, totalPages: 2 },
+      page: 1,
+      limit: 10,
+      total: 20,
+      totalPages: 2,
     });
 
     renderBookingsPage();
@@ -183,3 +187,4 @@ describe('AdminBookingsPage', () => {
     });
   });
 });
+
