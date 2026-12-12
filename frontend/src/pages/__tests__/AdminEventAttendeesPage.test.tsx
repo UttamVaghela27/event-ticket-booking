@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -75,9 +75,10 @@ describe('AdminEventAttendeesPage', () => {
     renderAttendeesPage();
 
     expect(await screen.findByRole('heading', { name: 'Midnight Synthwave' })).toBeInTheDocument();
-    expect(screen.getByText('2')).toBeInTheDocument();
-    expect(screen.getByText('5')).toBeInTheDocument();
-    expect(screen.getByText('1')).toBeInTheDocument();
+    const summarySection = screen.getByLabelText(/attendees summary/i);
+    expect(within(summarySection).getByText('2')).toBeInTheDocument();
+    expect(within(summarySection).getByText('5')).toBeInTheDocument();
+    expect(within(summarySection).getByText('1')).toBeInTheDocument();
     expect(screen.getAllByText('Priya Sharma').length).toBeGreaterThan(0);
     expect(screen.getAllByText('priya@example.com').length).toBeGreaterThan(0);
     expect(screen.getAllByText('Elena Rostova').length).toBeGreaterThan(0);

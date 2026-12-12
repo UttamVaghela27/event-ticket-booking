@@ -1,21 +1,15 @@
-import { AlertCircle, RefreshCw, RotateCcw, TicketCheck } from 'lucide-react';
+import { RotateCcw, TicketCheck } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { adminApi } from '../api/admin.api';
 import { getApiErrorMessage } from '../api/client';
 import { eventsApi } from '../api/events.api';
+import { AdminErrorCard } from '../components/admin/AdminErrorCard';
 import { AdminSubNav } from '../components/admin/AdminSubNav';
 import { BookingStatusBadge, CheckInBadge } from '../components/common/BookingStatusBadges';
 import { Pagination } from '../components/common/Pagination';
-import { AdminBookingItem, PaginationMeta } from '../types/admin.types';
+import { AdminBookingItem } from '../types/admin.types';
 import { EventItem } from '../types/event.types';
 import { formatCurrency, formatEventDateTime } from '../utils/formatters';
-
-const DEFAULT_PAGINATION: PaginationMeta = {
-  page: 1,
-  limit: 10,
-  total: 0,
-  totalPages: 1,
-};
 
 /**
  * Admin bookings log with event/status filtering, pagination, and responsive mobile cards.
@@ -27,7 +21,8 @@ export function AdminBookingsPage() {
   const [page, setPage] = useState(1);
 
   const [bookings, setBookings] = useState<AdminBookingItem[]>([]);
-  const [pagination, setPagination] = useState<PaginationMeta>(DEFAULT_PAGINATION);
+  const [totalPages, setTotalPages] = useState(1);
+  const [total, setTotal] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
@@ -36,7 +31,7 @@ export function AdminBookingsPage() {
       .listAllForAdmin()
       .then((data) => setEvents(Array.isArray(data) ? data : []))
       .catch(() => {
-        // Dropdown filter options fail silently so bookings list still loads cleanly.
+        // Filter dropdown options fail silently so bookings list still loads cleanly.
       });
   }, []);
 
@@ -51,8 +46,9 @@ export function AdminBookingsPage() {
         page,
         limit: 10,
       });
-      setBookings(response.bookings);
-      setPagination(response.pagination);
+      setBookings(response.data);
+      setTotal(response.total);
+      setTotalPages(response.totalPages);
     } catch (error) {
       setErrorMessage(getApiErrorMessage(error, 'Failed to load bookings'));
     } finally {
@@ -156,19 +152,11 @@ export function AdminBookingsPage() {
           ))}
         </div>
       ) : errorMessage ? (
-        <div className="rounded-2xl border border-rose-500/35 bg-rose-500/10 p-8 text-center backdrop-blur-xl">
-          <AlertCircle className="mx-auto h-10 w-10 text-rose-300" aria-hidden="true" />
-          <h2 className="mt-3 text-lg font-semibold text-white">Unable to load bookings</h2>
-          <p className="mt-1 text-sm text-rose-200">{errorMessage}</p>
-          <button
-            type="button"
-            onClick={() => void loadBookings()}
-            className="mt-5 inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-rose-500 to-pink-600 px-4 py-2 text-sm font-semibold text-white hover:brightness-110 focus:outline-none focus:ring-2 focus:ring-rose-400"
-          >
-            <RefreshCw className="h-4 w-4" aria-hidden="true" />
-            <span>Try again</span>
-          </button>
-        </div>
+        <AdminErrorCard
+          title="Unable to load bookings"
+          message={errorMessage}
+          onRetry={() => void loadBookings()}
+        />
       ) : bookings.length === 0 ? (
         <div className="flex flex-col items-center rounded-2xl border border-dashed border-white/15 bg-white/[0.03] px-6 py-14 text-center backdrop-blur-xl">
           <TicketCheck className="h-10 w-10 text-slate-400" aria-hidden="true" />
@@ -253,9 +241,10 @@ export function AdminBookingsPage() {
             ))}
           </div>
 
-          <Pagination pagination={pagination} onPageChange={setPage} />
+          <Pagination page={page} totalPages={totalPages} total={total} onPageChange={setPage} />
         </>
       )}
     </main>
   );
 }
+

@@ -1,15 +1,16 @@
-import { AlertCircle, ArrowLeft, RefreshCw, Users } from 'lucide-react';
+import { ArrowLeft, Users } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { adminApi } from '../api/admin.api';
 import { getApiErrorMessage } from '../api/client';
+import { AdminErrorCard } from '../components/admin/AdminErrorCard';
 import { AdminSubNav } from '../components/admin/AdminSubNav';
-import { BookingStatusBadge, CheckInBadge } from '../components/common/BookingStatusBadges';
+import { CheckInBadge } from '../components/common/BookingStatusBadges';
 import { AdminEventAttendeesResponse } from '../types/admin.types';
-import { formatCurrency, formatEventDateTime } from '../utils/formatters';
+import { formatEventDateTime } from '../utils/formatters';
 
 /**
- * Admin view of event sales summary cards and attendee check-in roster.
+ * Admin view of event sales summary cards and confirmed attendee check-in roster.
  */
 export function AdminEventAttendeesPage() {
   const { id } = useParams<{ id: string }>();
@@ -58,8 +59,8 @@ export function AdminEventAttendeesPage() {
 
       {isLoading ? (
         <div aria-label="Loading attendees" className="space-y-4">
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {Array.from({ length: 4 }).map((_, idx) => (
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            {Array.from({ length: 3 }).map((_, idx) => (
               <div
                 key={idx}
                 className="h-24 animate-pulse rounded-2xl border border-white/10 bg-white/[0.04]"
@@ -69,19 +70,11 @@ export function AdminEventAttendeesPage() {
           <div className="h-48 animate-pulse rounded-2xl border border-white/10 bg-white/[0.04]" />
         </div>
       ) : errorMessage ? (
-        <div className="rounded-2xl border border-rose-500/35 bg-rose-500/10 p-8 text-center backdrop-blur-xl">
-          <AlertCircle className="mx-auto h-10 w-10 text-rose-300" aria-hidden="true" />
-          <h1 className="mt-3 text-lg font-semibold text-white">Unable to load attendees</h1>
-          <p className="mt-1 text-sm text-rose-200">{errorMessage}</p>
-          <button
-            type="button"
-            onClick={() => void loadAttendees()}
-            className="mt-5 inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-rose-500 to-pink-600 px-4 py-2 text-sm font-semibold text-white hover:brightness-110 focus:outline-none focus:ring-2 focus:ring-rose-400"
-          >
-            <RefreshCw className="h-4 w-4" aria-hidden="true" />
-            <span>Try again</span>
-          </button>
-        </div>
+        <AdminErrorCard
+          title="Unable to load attendees"
+          message={errorMessage}
+          onRetry={() => void loadAttendees()}
+        />
       ) : (
         data && (
           <>
@@ -100,33 +93,26 @@ export function AdminEventAttendeesPage() {
 
             <section
               aria-label="Attendees summary"
-              className="mb-8 grid grid-cols-2 gap-4 lg:grid-cols-4"
+              className="mb-8 grid grid-cols-1 gap-4 sm:grid-cols-3"
             >
               <article className="rounded-2xl border border-white/10 bg-white/[0.04] p-5 backdrop-blur-xl">
-                <p className="text-xs font-semibold text-slate-400 uppercase">Tickets sold</p>
+                <p className="text-xs font-semibold text-slate-400 uppercase">
+                  Confirmed bookings
+                </p>
                 <p className="mt-2 font-display text-2xl font-bold text-white">
-                  {data.summary.totalTicketsSold}
+                  {data.summary.totalBookings}
+                </p>
+              </article>
+              <article className="rounded-2xl border border-white/10 bg-white/[0.04] p-5 backdrop-blur-xl">
+                <p className="text-xs font-semibold text-slate-400 uppercase">Tickets sold</p>
+                <p className="mt-2 font-display text-2xl font-bold text-violet-200">
+                  {data.summary.ticketsSold}
                 </p>
               </article>
               <article className="rounded-2xl border border-white/10 bg-white/[0.04] p-5 backdrop-blur-xl">
                 <p className="text-xs font-semibold text-slate-400 uppercase">Checked in</p>
                 <p className="mt-2 font-display text-2xl font-bold text-cyan-300">
-                  {data.summary.checkedInCount}
-                </p>
-              </article>
-              <article className="rounded-2xl border border-white/10 bg-white/[0.04] p-5 backdrop-blur-xl">
-                <p className="text-xs font-semibold text-slate-400 uppercase">Confirmed / Cancelled</p>
-                <p className="mt-2 font-display text-2xl font-bold text-white">
-                  {data.summary.confirmedBookings}{' '}
-                  <span className="text-base font-normal text-slate-400">
-                    / {data.summary.cancelledBookings}
-                  </span>
-                </p>
-              </article>
-              <article className="rounded-2xl border border-white/10 bg-white/[0.04] p-5 backdrop-blur-xl">
-                <p className="text-xs font-semibold text-slate-400 uppercase">Event revenue</p>
-                <p className="mt-2 font-display text-2xl font-bold text-emerald-300">
-                  {formatCurrency(data.summary.totalRevenue)}
+                  {data.summary.checkedIn}
                 </p>
               </article>
             </section>
@@ -136,7 +122,7 @@ export function AdminEventAttendeesPage() {
                 <Users className="h-10 w-10 text-slate-400" aria-hidden="true" />
                 <h2 className="mt-3 text-lg font-semibold text-white">No attendees yet</h2>
                 <p className="mt-1 text-sm text-slate-400">
-                  Ticket holders for this event will appear here once bookings are placed.
+                  Confirmed ticket holders for this event will appear here once bookings are placed.
                 </p>
               </div>
             ) : (
@@ -148,8 +134,7 @@ export function AdminEventAttendeesPage() {
                         <th className="px-4 py-3.5">Name</th>
                         <th className="px-4 py-3.5">Email</th>
                         <th className="px-4 py-3.5">Tickets</th>
-                        <th className="px-4 py-3.5">Total</th>
-                        <th className="px-4 py-3.5">Status</th>
+                        <th className="px-4 py-3.5">Booked at</th>
                         <th className="px-4 py-3.5">Check-in</th>
                       </tr>
                     </thead>
@@ -159,14 +144,11 @@ export function AdminEventAttendeesPage() {
                           <td className="px-4 py-3.5 font-semibold text-white">{att.name}</td>
                           <td className="px-4 py-3.5 text-slate-300">{att.email}</td>
                           <td className="px-4 py-3.5 text-slate-200">{att.tickets}</td>
-                          <td className="px-4 py-3.5 font-semibold text-cyan-300">
-                            {formatCurrency(att.totalPrice)}
+                          <td className="px-4 py-3.5 text-slate-400">
+                            {formatEventDateTime(att.bookedAt)}
                           </td>
                           <td className="px-4 py-3.5">
-                            <BookingStatusBadge status={att.status} />
-                          </td>
-                          <td className="px-4 py-3.5">
-                            <CheckInBadge checkedInAt={att.checkedInAt} status={att.status} showTime />
+                            <CheckInBadge checkedInAt={att.checkedInAt} showTime />
                           </td>
                         </tr>
                       ))}
@@ -185,18 +167,13 @@ export function AdminEventAttendeesPage() {
                           <p className="font-semibold text-white">{att.name}</p>
                           <p className="text-xs text-slate-400">{att.email}</p>
                         </div>
-                        <BookingStatusBadge status={att.status} />
-                      </div>
-                      <div className="mt-3 flex items-center justify-between text-xs text-slate-300">
-                        <span>
+                        <span className="text-xs font-semibold text-slate-200">
                           {att.tickets} {att.tickets === 1 ? 'ticket' : 'tickets'}
                         </span>
-                        <span className="font-semibold text-cyan-300">
-                          {formatCurrency(att.totalPrice)}
-                        </span>
                       </div>
-                      <div className="mt-2 flex items-center justify-end">
-                        <CheckInBadge checkedInAt={att.checkedInAt} status={att.status} />
+                      <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
+                        <span>{formatEventDateTime(att.bookedAt)}</span>
+                        <CheckInBadge checkedInAt={att.checkedInAt} />
                       </div>
                     </article>
                   ))}
@@ -209,3 +186,4 @@ export function AdminEventAttendeesPage() {
     </main>
   );
 }
+
