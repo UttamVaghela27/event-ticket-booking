@@ -20,11 +20,11 @@ Update `JWT_SECRET` and `ADMIN_*` credentials in `.env` (never commit `.env` or 
   ```
   Reads `ADMIN_NAME`, `ADMIN_EMAIL`, and `ADMIN_PASSWORD` from `.env` and idempotently creates the `ADMIN` account (public `POST /api/auth/register` always creates `USER` accounts and rejects `role: "ADMIN"` with `403`).
 
-- **Demo events** (optional):
+- **Demo events, users & bookings** (optional):
   ```bash
   npm run seed:demo
   ```
-  Idempotently creates 7 upcoming demo events (across `concert`, `conference`, `sports`, `theatre`, including one sold-out event) and 1 past event for UI testing and screenshots.
+  Idempotently creates 7 upcoming demo events (across `concert`, `conference`, `sports`, `theatre`, including one sold-out event), 1 past event, 4 demo `USER` accounts (`alex@example.com`, `priya@example.com`, `marcus@example.com`, `elena@example.com`), and confirmed, checked-in, and cancelled bookings for screenshots and admin reporting demos.
 
 ## Key API Endpoints
 
@@ -34,6 +34,7 @@ Update `JWT_SECRET` and `ADMIN_*` credentials in `.env` (never commit `.env` or 
 - `POST /api/events/:id/book` — Atomic ticket booking (`USER` only; `ADMIN` returns `403`), generates unique `ticketToken`
 - `GET /api/bookings/me`, `GET /api/bookings/:id`, `POST /api/bookings/:id/cancel` — Owner-only bookings (`ticketToken` returned only for `CONFIRMED`) and cancellation
 - `POST /api/tickets/verify` — Admin gate verification (`requireAdmin`), returning `ALLOWED`, `ALREADY_USED`, `CANCELLED`, `INVALID`, or `NOT_FOUND`
+- `GET /api/admin/stats`, `/api/admin/users`, `/api/admin/users/:id`, `/api/admin/bookings`, `/api/admin/events/:id/attendees` — Admin reporting endpoints (`requireAdmin`) for metrics, paginated users/bookings, user history, and confirmed event attendees
 
 ## Scripts
 

@@ -18,7 +18,11 @@ Leave `VITE_API_URL=` empty during local `npm run dev` so Vite proxies `/api` an
 - `/` — Protected Upcoming Events Dashboard with debounced multi-filter search & ticket booking modal (`USER` role; `ADMIN` sees read-only "Admin view")
 - `/my-bookings` — Protected reservation history with links to ticket passes and confirmation-guarded cancellation for upcoming `CONFIRMED` bookings
 - `/tickets/:id` — Protected Ticket Details stub with `ticketToken` QR code (`qrcode.react`), PNG download, check-in status, and cancellation
-- `/admin` — Admin-only event management console (create, edit, delete with 409 booking guard, add seats)
+- `/admin` — Admin Operations Dashboard landing page (metrics cards, skeletons, retry, and sub-navigation)
+- `/admin/events` — Admin-only event management console (create, edit, delete with 409 booking guard, add seats, and Attendees link)
+- `/admin/events/:id/attendees` — Admin per-event confirmed attendee roster and summary cards
+- `/admin/users` & `/admin/users/:id` — Admin paginated attendee directory with debounced search and booking history view
+- `/admin/bookings` — Admin paginated reservations log with event and status filters
 - `/admin/verify` — Admin-only gate verification (`html5-qrcode` camera scanner + manual token fallback)
 
 ## Scripts
