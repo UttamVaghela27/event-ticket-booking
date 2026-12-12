@@ -36,11 +36,25 @@ export function triggerUnauthorizedForTest(): void {
   handleUnauthorizedSession();
 }
 
+const DEFAULT_PRODUCTION_API_URL = 'https://event-ticket-booking-eaf3.onrender.com';
+
+/**
+ * Resolves the API base URL, falling back to the Render backend in production builds
+ * if VITE_API_URL is unset or blank (prevents same-origin Vercel 405 errors on POST).
+ */
+export function resolveApiBaseUrl(viteApiUrl: string | undefined, mode: string): string {
+  const trimmed = viteApiUrl?.trim();
+  if (trimmed) {
+    return trimmed.replace(/\/+$/, '');
+  }
+  return mode === 'production' ? DEFAULT_PRODUCTION_API_URL : '';
+}
+
 /**
  * Shared Axios instance configured with VITE_API_URL, Bearer token injection, and 401 handling.
  */
 export const apiClient = axios.create({
-  baseURL: (import.meta.env.VITE_API_URL ?? '').replace(/\/+$/, ''),
+  baseURL: resolveApiBaseUrl(import.meta.env.VITE_API_URL, import.meta.env.MODE),
   headers: {
     'Content-Type': 'application/json',
   },
