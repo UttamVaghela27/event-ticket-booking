@@ -10,7 +10,7 @@ export function createAdminRouter(adminController: AdminController): Router {
 
   router.use(authenticate, requireAdmin);
   router.get('/stats', adminController.getStats);
+  router.get('/users', adminController.listUsers);
 
   return router;
 }
-

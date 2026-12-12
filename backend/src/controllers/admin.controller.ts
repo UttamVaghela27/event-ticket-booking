@@ -1,5 +1,6 @@
 import { Request, Response } from 'express';
 import { AdminService } from '../services/admin.service';
+import { adminUsersQuerySchema } from '../validators/admin.validator';
 
 /**
  * HTTP controller for ADMIN reporting endpoints.
@@ -11,5 +12,10 @@ export class AdminController {
     const stats = await this.adminService.getStats();
     res.status(200).json(stats);
   };
-}
 
+  listUsers = async (req: Request, res: Response): Promise<void> => {
+    const query = adminUsersQuerySchema.parse(req.query);
+    const result = await this.adminService.listUsers(query);
+    res.status(200).json(result);
+  };
+}

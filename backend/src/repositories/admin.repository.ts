@@ -1,4 +1,4 @@
-import { PrismaClient } from '@prisma/client';
+import { Prisma, PrismaClient, Role } from '@prisma/client';
 
 export interface AdminDashboardStats {
   totalUsers: number;
@@ -11,8 +11,31 @@ export interface AdminDashboardStats {
   checkedInCount: number;
 }
 
+export interface AdminUserListItem {
+  id: number;
+  name: string;
+  email: string;
+  role: Role;
+  createdAt: Date;
+  bookingsCount: number;
+  totalSpent: number;
+}
+
+export interface PaginatedResult<T> {
+  data: T[];
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+}
+
 export interface IAdminRepository {
   getStats(): Promise<AdminDashboardStats>;
+  listUsers(params: {
+    search?: string;
+    page: number;
+    limit: number;
+  }): Promise<PaginatedResult<AdminUserListItem>>;
 }
 
 function roundCurrency(amount: number): number {
@@ -56,5 +79,74 @@ export class PrismaAdminRepository implements IAdminRepository {
       checkedInCount,
     };
   }
-}
 
+  async listUsers(params: {
+    search?: string;
+    page: number;
+    limit: number;
+  }): Promise<PaginatedResult<AdminUserListItem>> {
+    const where: Prisma.UserWhereInput = {
+      role: 'USER',
+      ...(params.search
+        ? {
+            OR: [
+              { name: { contains: params.search } },
+              { email: { contains: params.search } },
+            ],
+          }
+        : {}),
+    };
+
+    const skip = (params.page - 1) * params.limit;
+
+    const [total, rows] = await Promise.all([
+      this.db.user.count({ where }),
+      this.db.user.findMany({
+        where,
+        skip,
+        take: params.limit,
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+        select: {
+          id: true,
+          name: true,
+          email: true,
+          role: true,
+          createdAt: true,
+          _count: { select: { bookings: true } },
+        },
+      }),
+    ]);
+
+    const userIds = rows.map((row) => row.id);
+    const spentRows =
+      userIds.length > 0
+        ? await this.db.booking.groupBy({
+            by: ['userId'],
+            where: { userId: { in: userIds }, status: 'CONFIRMED' },
+            _sum: { totalPrice: true },
+          })
+        : [];
+
+    const spentByUserId = new Map<number, number>(
+      spentRows.map((row) => [row.userId, roundCurrency(row._sum.totalPrice ?? 0)]),
+    );
+
+    const data: AdminUserListItem[] = rows.map((row) => ({
+      id: row.id,
+      name: row.name,
+      email: row.email,
+      role: row.role,
+      createdAt: row.createdAt,
+      bookingsCount: row._count.bookings,
+      totalSpent: spentByUserId.get(row.id) ?? 0,
+    }));
+
+    return {
+      data,
+      page: params.page,
+      limit: params.limit,
+      total,
+      totalPages: Math.max(1, Math.ceil(total / params.limit)),
+    };
+  }
+}

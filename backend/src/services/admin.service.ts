@@ -1,4 +1,9 @@
-import { AdminDashboardStats, IAdminRepository } from '../repositories/admin.repository';
+import {
+  AdminDashboardStats,
+  AdminUserListItem,
+  IAdminRepository,
+  PaginatedResult,
+} from '../repositories/admin.repository';
 
 /**
  * Business logic layer for admin reporting endpoints.
@@ -9,5 +14,12 @@ export class AdminService {
   async getStats(): Promise<AdminDashboardStats> {
     return this.adminRepository.getStats();
   }
-}
 
+  async listUsers(params: {
+    search?: string;
+    page: number;
+    limit: number;
+  }): Promise<PaginatedResult<AdminUserListItem>> {
+    return this.adminRepository.listUsers(params);
+  }
+}
