@@ -8,6 +8,7 @@ describe('AdminService', () => {
     listUsers: jest.fn(),
     listBookings: jest.fn(),
     getUserDetail: jest.fn(),
+    getEventAttendees: jest.fn(),
   });
 
   it('getStats returns aggregated dashboard metrics from repository', async () => {
@@ -108,5 +109,32 @@ describe('AdminService', () => {
     const service = new AdminService(repo);
     await expect(service.getUserDetail(7)).resolves.toEqual(expectedDetail);
     await expect(service.getUserDetail(999)).rejects.toThrow(NotFoundError);
+  });
+
+  it('getEventAttendees returns event attendees summary and throws NotFoundError when missing', async () => {
+    const repo = createMockRepo();
+    const expected = {
+      event: {
+        id: 1,
+        eventCode: 'ATT-01',
+        name: 'Concert',
+        venue: 'Arena',
+        category: 'concert',
+        dateTime: new Date('2026-08-10T19:00:00.000Z'),
+        ticketPrice: 50,
+        seatsAvailable: 90,
+      },
+      summary: {
+        totalBookings: 1,
+        ticketsSold: 2,
+        checkedIn: 1,
+      },
+      attendees: [],
+    };
+    repo.getEventAttendees.mockResolvedValueOnce(expected).mockResolvedValueOnce(null);
+
+    const service = new AdminService(repo);
+    await expect(service.getEventAttendees(1)).resolves.toEqual(expected);
+    await expect(service.getEventAttendees(404)).rejects.toThrow(NotFoundError);
   });
 });
