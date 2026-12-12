@@ -18,11 +18,11 @@ export function BookingStatusBadge({ status }: { status: 'CONFIRMED' | 'CANCELLE
 
 export function CheckInBadge({
   checkedInAt,
-  status,
+  status = 'CONFIRMED',
   showTime = false,
 }: {
   checkedInAt: string | null;
-  status: 'CONFIRMED' | 'CANCELLED';
+  status?: 'CONFIRMED' | 'CANCELLED';
   showTime?: boolean;
 }) {
   if (status === 'CANCELLED') {
@@ -45,3 +45,4 @@ export function CheckInBadge({
     </span>
   );
 }
+

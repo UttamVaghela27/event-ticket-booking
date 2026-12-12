@@ -1,8 +1,9 @@
-import { AlertCircle, ArrowLeft, Mail, RefreshCw, Ticket } from 'lucide-react';
+import { ArrowLeft, Mail, Ticket } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { adminApi } from '../api/admin.api';
 import { getApiErrorMessage } from '../api/client';
+import { AdminErrorCard } from '../components/admin/AdminErrorCard';
 import { AdminSubNav } from '../components/admin/AdminSubNav';
 import { BookingStatusBadge, CheckInBadge } from '../components/common/BookingStatusBadges';
 import { AdminUserDetailResponse } from '../types/admin.types';
@@ -62,19 +63,11 @@ export function AdminUserDetailPage() {
           <div className="h-48 animate-pulse rounded-2xl border border-white/10 bg-white/[0.04]" />
         </div>
       ) : errorMessage ? (
-        <div className="rounded-2xl border border-rose-500/35 bg-rose-500/10 p-8 text-center backdrop-blur-xl">
-          <AlertCircle className="mx-auto h-10 w-10 text-rose-300" aria-hidden="true" />
-          <h1 className="mt-3 text-lg font-semibold text-white">Unable to load user</h1>
-          <p className="mt-1 text-sm text-rose-200">{errorMessage}</p>
-          <button
-            type="button"
-            onClick={() => void loadDetail()}
-            className="mt-5 inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-rose-500 to-pink-600 px-4 py-2 text-sm font-semibold text-white hover:brightness-110 focus:outline-none focus:ring-2 focus:ring-rose-400"
-          >
-            <RefreshCw className="h-4 w-4" aria-hidden="true" />
-            <span>Try again</span>
-          </button>
-        </div>
+        <AdminErrorCard
+          title="Unable to load user"
+          message={errorMessage}
+          onRetry={() => void loadDetail()}
+        />
       ) : (
         detail && (
           <>
@@ -196,3 +189,4 @@ export function AdminUserDetailPage() {
     </main>
   );
 }
+

@@ -6,6 +6,8 @@ import { AuthProvider } from './context/AuthContext';
 import { ToastProvider } from './context/ToastContext';
 import { AdminDashboardPage } from './pages/AdminDashboardPage';
 import { AdminPage } from './pages/AdminPage';
+import { AdminUserDetailPage } from './pages/AdminUserDetailPage';
+import { AdminUsersPage } from './pages/AdminUsersPage';
 import { AdminVerifyPage } from './pages/AdminVerifyPage';
 import { EventsDashboardPage } from './pages/EventsDashboardPage';
 import { LoginPage } from './pages/LoginPage';
@@ -34,6 +36,8 @@ export function App() {
               <Route element={<AdminRoute />}>
                 <Route path="/admin" element={<AdminDashboardPage />} />
                 <Route path="/admin/events" element={<AdminPage />} />
+                <Route path="/admin/users" element={<AdminUsersPage />} />
+                <Route path="/admin/users/:id" element={<AdminUserDetailPage />} />
                 <Route path="/admin/verify" element={<AdminVerifyPage />} />
               </Route>
 

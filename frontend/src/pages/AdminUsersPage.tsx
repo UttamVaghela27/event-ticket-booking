@@ -1,20 +1,14 @@
-import { AlertCircle, RefreshCw, Search, Users } from 'lucide-react';
+import { Search, Users } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { adminApi } from '../api/admin.api';
 import { getApiErrorMessage } from '../api/client';
+import { AdminErrorCard } from '../components/admin/AdminErrorCard';
 import { AdminSubNav } from '../components/admin/AdminSubNav';
 import { Pagination } from '../components/common/Pagination';
 import { useDebouncedValue } from '../hooks/useDebouncedValue';
-import { AdminUserSummary, PaginationMeta } from '../types/admin.types';
+import { AdminUserSummary } from '../types/admin.types';
 import { formatCurrency, formatEventDateTime } from '../utils/formatters';
-
-const DEFAULT_PAGINATION: PaginationMeta = {
-  page: 1,
-  limit: 10,
-  total: 0,
-  totalPages: 1,
-};
 
 /**
  * Admin users directory with debounced search, pagination, and click-through to user details.
@@ -26,7 +20,8 @@ export function AdminUsersPage() {
   const [page, setPage] = useState(1);
 
   const [users, setUsers] = useState<AdminUserSummary[]>([]);
-  const [pagination, setPagination] = useState<PaginationMeta>(DEFAULT_PAGINATION);
+  const [totalPages, setTotalPages] = useState(1);
+  const [total, setTotal] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
@@ -43,8 +38,9 @@ export function AdminUsersPage() {
         page,
         limit: 10,
       });
-      setUsers(response.users);
-      setPagination(response.pagination);
+      setUsers(response.data);
+      setTotal(response.total);
+      setTotalPages(response.totalPages);
     } catch (error) {
       setErrorMessage(getApiErrorMessage(error, 'Failed to load users'));
     } finally {
@@ -109,19 +105,11 @@ export function AdminUsersPage() {
           ))}
         </div>
       ) : errorMessage ? (
-        <div className="rounded-2xl border border-rose-500/35 bg-rose-500/10 p-8 text-center backdrop-blur-xl">
-          <AlertCircle className="mx-auto h-10 w-10 text-rose-300" aria-hidden="true" />
-          <h2 className="mt-3 text-lg font-semibold text-white">Unable to load users</h2>
-          <p className="mt-1 text-sm text-rose-200">{errorMessage}</p>
-          <button
-            type="button"
-            onClick={() => void loadUsers()}
-            className="mt-5 inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-rose-500 to-pink-600 px-4 py-2 text-sm font-semibold text-white hover:brightness-110 focus:outline-none focus:ring-2 focus:ring-rose-400"
-          >
-            <RefreshCw className="h-4 w-4" aria-hidden="true" />
-            <span>Try again</span>
-          </button>
-        </div>
+        <AdminErrorCard
+          title="Unable to load users"
+          message={errorMessage}
+          onRetry={() => void loadUsers()}
+        />
       ) : users.length === 0 ? (
         <div className="flex flex-col items-center rounded-2xl border border-dashed border-white/15 bg-white/[0.03] px-6 py-14 text-center backdrop-blur-xl">
           <Users className="h-10 w-10 text-slate-400" aria-hidden="true" />
@@ -147,12 +135,19 @@ export function AdminUsersPage() {
               </thead>
               <tbody className="divide-y divide-white/10">
                 {users.map((u) => (
-                  <tr key={u.id} className="transition hover:bg-white/[0.05]">
+                  <tr
+                    key={u.id}
+                    onClick={() => navigate(`/admin/users/${u.id}`)}
+                    className="cursor-pointer transition hover:bg-white/[0.05]"
+                  >
                     <td className="px-4 py-3.5 font-semibold text-white">
                       <button
                         type="button"
                         aria-label={`View bookings for ${u.name}`}
-                        onClick={() => navigate(`/admin/users/${u.id}`)}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          navigate(`/admin/users/${u.id}`);
+                        }}
                         className="text-left text-white transition hover:text-cyan-300 focus:outline-none focus:underline"
                       >
                         {u.name}
@@ -200,9 +195,10 @@ export function AdminUsersPage() {
             ))}
           </div>
 
-          <Pagination pagination={pagination} onPageChange={setPage} />
+          <Pagination page={page} totalPages={totalPages} total={total} onPageChange={setPage} />
         </>
       )}
     </main>
   );
 }
+
