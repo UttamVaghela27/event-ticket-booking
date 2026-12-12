@@ -159,6 +159,8 @@ const PUBLIC_EVENT_SUMMARY_SELECT = {
   dateTime: true,
 } as const;
 
+const NEWEST_BOOKING_ORDER = [{ bookedAt: 'desc' as const }, { id: 'desc' as const }];
+
 /**
  * Prisma-backed repository for administrative reporting queries.
  */
@@ -282,7 +284,7 @@ export class PrismaAdminRepository implements IAdminRepository {
         where,
         skip,
         take: params.limit,
-        orderBy: [{ bookedAt: 'desc' }, { id: 'desc' }],
+        orderBy: NEWEST_BOOKING_ORDER,
         select: {
           id: true,
           tickets: true,
@@ -313,7 +315,7 @@ export class PrismaAdminRepository implements IAdminRepository {
         role: true,
         createdAt: true,
         bookings: {
-          orderBy: [{ bookedAt: 'desc' }, { id: 'desc' }],
+          orderBy: NEWEST_BOOKING_ORDER,
           select: {
             id: true,
             tickets: true,
@@ -363,7 +365,7 @@ export class PrismaAdminRepository implements IAdminRepository {
         seatsAvailable: true,
         bookings: {
           where: { status: 'CONFIRMED' },
-          orderBy: [{ bookedAt: 'desc' }, { id: 'desc' }],
+          orderBy: NEWEST_BOOKING_ORDER,
           select: {
             id: true,
             tickets: true,
