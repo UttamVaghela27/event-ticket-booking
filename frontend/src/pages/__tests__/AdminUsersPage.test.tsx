@@ -38,7 +38,7 @@ describe('AdminUsersPage', () => {
     const user = userEvent.setup();
     vi.mocked(adminApi.listUsers)
       .mockResolvedValueOnce({
-        users: [
+        data: [
           {
             id: 21,
             name: 'Alex Rivera',
@@ -49,10 +49,13 @@ describe('AdminUsersPage', () => {
             totalSpent: 245.5,
           },
         ],
-        pagination: { page: 1, limit: 10, total: 15, totalPages: 2 },
+        page: 1,
+        limit: 10,
+        total: 15,
+        totalPages: 2,
       })
       .mockResolvedValueOnce({
-        users: [
+        data: [
           {
             id: 22,
             name: 'Priya Sharma',
@@ -63,7 +66,10 @@ describe('AdminUsersPage', () => {
             totalSpent: 75,
           },
         ],
-        pagination: { page: 2, limit: 10, total: 15, totalPages: 2 },
+        page: 2,
+        limit: 10,
+        total: 15,
+        totalPages: 2,
       });
 
     renderUsersPage();
@@ -86,7 +92,7 @@ describe('AdminUsersPage', () => {
   it('supports debounced search and resets page back to 1', async () => {
     const user = userEvent.setup();
     vi.mocked(adminApi.listUsers).mockResolvedValue({
-      users: [
+      data: [
         {
           id: 21,
           name: 'Alex Rivera',
@@ -97,7 +103,10 @@ describe('AdminUsersPage', () => {
           totalSpent: 120,
         },
       ],
-      pagination: { page: 1, limit: 10, total: 1, totalPages: 1 },
+      page: 1,
+      limit: 10,
+      total: 1,
+      totalPages: 1,
     });
 
     renderUsersPage();
@@ -119,7 +128,7 @@ describe('AdminUsersPage', () => {
   it('navigates to /admin/users/:id when a user row is clicked', async () => {
     const user = userEvent.setup();
     vi.mocked(adminApi.listUsers).mockResolvedValue({
-      users: [
+      data: [
         {
           id: 42,
           name: 'Marcus Chen',
@@ -130,7 +139,10 @@ describe('AdminUsersPage', () => {
           totalSpent: 99,
         },
       ],
-      pagination: { page: 1, limit: 10, total: 1, totalPages: 1 },
+      page: 1,
+      limit: 10,
+      total: 1,
+      totalPages: 1,
     });
 
     renderUsersPage();
