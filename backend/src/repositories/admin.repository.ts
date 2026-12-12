@@ -42,6 +42,21 @@ function roundCurrency(amount: number): number {
   return Number(amount.toFixed(2));
 }
 
+function buildPaginatedResult<T>(
+  data: T[],
+  page: number,
+  limit: number,
+  total: number,
+): PaginatedResult<T> {
+  return {
+    data,
+    page,
+    limit,
+    total,
+    totalPages: Math.max(1, Math.ceil(total / limit)),
+  };
+}
+
 /**
  * Prisma-backed repository for administrative reporting queries.
  */
@@ -141,12 +156,6 @@ export class PrismaAdminRepository implements IAdminRepository {
       totalSpent: spentByUserId.get(row.id) ?? 0,
     }));
 
-    return {
-      data,
-      page: params.page,
-      limit: params.limit,
-      total,
-      totalPages: Math.max(1, Math.ceil(total / params.limit)),
-    };
+    return buildPaginatedResult(data, params.page, params.limit, total);
   }
 }
