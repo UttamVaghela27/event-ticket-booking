@@ -4,6 +4,7 @@ import { getApiErrorMessage } from '../api/client';
 import { eventsApi } from '../api/events.api';
 import { AddSeatsModal } from '../components/admin/AddSeatsModal';
 import { AdminEventsTable } from '../components/admin/AdminEventsTable';
+import { AdminSubNav } from '../components/admin/AdminSubNav';
 import { EventFormModal } from '../components/admin/EventFormModal';
 import { ConfirmDialog } from '../components/common/ConfirmDialog';
 import { useToast } from '../context/ToastContext';
@@ -136,6 +137,8 @@ export function AdminPage() {
           <span>Add event</span>
         </button>
       </div>
+
+      <AdminSubNav />
 
       {isLoading ? (
         <div aria-label="Loading admin events" className="space-y-3">

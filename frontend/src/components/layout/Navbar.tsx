@@ -21,7 +21,7 @@ export function Navbar() {
     <header className="sticky top-0 z-30 border-b border-white/10 bg-[#07080f]/80 backdrop-blur-xl">
       <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
         <Link
-          to="/"
+          to={isAdmin ? '/admin' : '/'}
           className="flex items-center gap-2.5 rounded-xl text-lg font-bold tracking-tight text-white focus:outline-none focus:ring-2 focus:ring-cyan-400"
         >
           <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-violet-500 via-fuchsia-500 to-cyan-500 text-white shadow-[0_0_18px_rgba(139,92,246,0.45)]">

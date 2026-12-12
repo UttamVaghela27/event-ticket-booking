@@ -4,6 +4,7 @@ import { AdminRoute } from './components/routes/AdminRoute';
 import { ProtectedRoute } from './components/routes/ProtectedRoute';
 import { AuthProvider } from './context/AuthContext';
 import { ToastProvider } from './context/ToastContext';
+import { AdminDashboardPage } from './pages/AdminDashboardPage';
 import { AdminPage } from './pages/AdminPage';
 import { AdminVerifyPage } from './pages/AdminVerifyPage';
 import { EventsDashboardPage } from './pages/EventsDashboardPage';
@@ -31,7 +32,8 @@ export function App() {
               </Route>
 
               <Route element={<AdminRoute />}>
-                <Route path="/admin" element={<AdminPage />} />
+                <Route path="/admin" element={<AdminDashboardPage />} />
+                <Route path="/admin/events" element={<AdminPage />} />
                 <Route path="/admin/verify" element={<AdminVerifyPage />} />
               </Route>
 

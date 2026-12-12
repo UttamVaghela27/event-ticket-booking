@@ -10,7 +10,7 @@ import { useToast } from '../context/ToastContext';
 import { AuthFormErrors, validateLoginForm } from '../utils/authValidation';
 
 export function LoginPage() {
-  const { isAuthenticated, login } = useAuth();
+  const { isAuthenticated, user, login } = useAuth();
   const { showToast } = useToast();
   const navigate = useNavigate();
   const location = useLocation();
@@ -22,10 +22,10 @@ export function LoginPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   if (isAuthenticated) {
-    return <Navigate to="/" replace />;
+    return <Navigate to={user?.role === 'ADMIN' ? '/admin' : '/'} replace />;
   }
 
-  const from = (location.state as { from?: { pathname?: string } } | null)?.from?.pathname ?? '/';
+  const from = (location.state as { from?: { pathname?: string } } | null)?.from?.pathname;
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -39,9 +39,11 @@ export function LoginPage() {
 
     setIsSubmitting(true);
     try {
-      await login({ email: email.trim(), password });
+      const loggedInUser = await login({ email: email.trim(), password });
       showToast('Welcome back!');
-      navigate(from, { replace: true });
+      const destination =
+        from && from !== '/' ? from : loggedInUser.role === 'ADMIN' ? '/admin' : '/';
+      navigate(destination, { replace: true });
     } catch (error) {
       setApiError(getApiErrorMessage(error, 'Unable to sign in'));
     } finally {

@@ -2,6 +2,7 @@ import { KeyRound, ShieldCheck } from 'lucide-react';
 import { FormEvent, useCallback, useRef, useState } from 'react';
 import { getApiErrorMessage } from '../api/client';
 import { ticketsApi } from '../api/tickets.api';
+import { AdminSubNav } from '../components/admin/AdminSubNav';
 import { QrScannerBox } from '../components/admin/QrScannerBox';
 import { VerifyResultBanner } from '../components/admin/VerifyResultBanner';
 import { useToast } from '../context/ToastContext';
@@ -65,8 +66,8 @@ export function AdminVerifyPage() {
   };
 
   return (
-    <main className="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8">
-      <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
+    <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
         <div>
           <span className="inline-flex items-center gap-1.5 rounded-full border border-cyan-400/35 bg-cyan-500/15 px-3 py-1 text-xs font-semibold text-cyan-200">
             <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
@@ -80,6 +81,8 @@ export function AdminVerifyPage() {
           </p>
         </div>
       </div>
+
+      <AdminSubNav />
 
       {verifyResult && (
         <VerifyResultBanner verifyResult={verifyResult} onScanNext={handleScanNext} />
