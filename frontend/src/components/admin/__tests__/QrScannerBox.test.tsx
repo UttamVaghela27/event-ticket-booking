@@ -182,6 +182,36 @@ describe('QrScannerBox', () => {
     });
   });
 
+  it('stop button awaits pending start before calling stop', async () => {
+    let resolveStart!: () => void;
+    mockStart.mockImplementation(
+      () =>
+        new Promise<null>((resolve) => {
+          resolveStart = () => {
+            mockState = 2;
+            resolve(null);
+          };
+        }),
+    );
+
+    render(<QrScannerBox paused={false} onScan={vi.fn()} />);
+
+    fireEvent.click(screen.getByRole('button', { name: /start scanner/i }));
+    const stopBtn = await screen.findByRole('button', { name: /stop scanner/i });
+    fireEvent.click(stopBtn);
+
+    expect(mockStop).not.toHaveBeenCalled();
+
+    await act(async () => {
+      resolveStart();
+    });
+
+    await waitFor(() => {
+      expect(mockStop).toHaveBeenCalledTimes(1);
+      expect(mockClear).toHaveBeenCalledTimes(1);
+    });
+  });
+
   it('shows friendly messages for insecure context, denied permission, missing camera, and camera in use', async () => {
     Object.defineProperty(window, 'isSecureContext', {
       configurable: true,

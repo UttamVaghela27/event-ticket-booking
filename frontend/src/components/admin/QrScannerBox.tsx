@@ -1,11 +1,18 @@
-import { Html5Qrcode } from 'html5-qrcode';
-import { Camera, CameraOff, PauseCircle } from 'lucide-react';
-import { useEffect, useId, useRef, useState } from 'react';
+import { Html5Qrcode, Html5QrcodeScannerState } from 'html5-qrcode';
+import { Camera, CameraOff, Loader2, PauseCircle } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 export interface QrScannerBoxProps {
   paused: boolean;
   onScan: (decodedText: string) => void;
 }
+
+interface CameraOption {
+  id: string;
+  label: string;
+}
+
+const QR_READER_ELEMENT_ID = 'qr-reader';
 
 function mapCameraErrorMessage(err: unknown): string {
   const errName = err instanceof Error ? err.name : '';
@@ -14,7 +21,7 @@ function mapCameraErrorMessage(err: unknown): string {
   if (
     errName === 'NotAllowedError' ||
     errName === 'PermissionDeniedError' ||
-    /permission/i.test(errMessage)
+    /permission|denied/i.test(errMessage)
   ) {
     return 'Camera permission was denied. Allow camera access or use the manual token input.';
   }
@@ -27,29 +34,116 @@ function mapCameraErrorMessage(err: unknown): string {
     return 'No camera was found on this device. Use the manual token input below.';
   }
 
+  if (
+    errName === 'NotReadableError' ||
+    errName === 'TrackStartError' ||
+    errName === 'AbortError' ||
+    /in use|could not start video source|abort/i.test(errMessage)
+  ) {
+    return 'Camera appears to be in use by another app or tab. Close it and retry, or paste the token manually.';
+  }
+
   return 'Unable to start camera scanner. Try again or paste the ticket token manually.';
+}
+
+function pickPreferredCameraId(cameras: CameraOption[]): string {
+  const rear = cameras.find((cam) => /back|rear|environment/i.test(cam.label));
+  return (rear ?? cameras[0])?.id ?? '';
 }
 
 /**
  * Camera QR scanner component wrapping html5-qrcode.
- * Prefers the rear camera, handles pause/resume cleanly, and tears down on unmount.
+ * Keeps #qr-reader strictly owned by html5-qrcode (always mounted, zero React children)
+ * and serializes start/stop/clear operations across StrictMode and unmounts.
  */
 export function QrScannerBox({ paused, onScan }: QrScannerBoxProps) {
-  const rawId = useId();
-  const elementId = `qr-scanner-${rawId.replace(/[^a-zA-Z0-9_-]/g, '')}`;
-
+  const [cameras, setCameras] = useState<CameraOption[]>([]);
+  const [selectedCameraId, setSelectedCameraId] = useState('');
   const [isScanning, setIsScanning] = useState(false);
   const [isStarting, setIsStarting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const scannerRef = useRef<Html5Qrcode | null>(null);
+  const startPromiseRef = useRef<Promise<unknown> | null>(null);
+  const startingRef = useRef(false);
   const isScanningRef = useRef(false);
+  const mountedRef = useRef(false);
   const pausedRef = useRef(paused);
   const onScanRef = useRef(onScan);
 
   useEffect(() => {
     onScanRef.current = onScan;
   }, [onScan]);
+
+  const getOrCreateScanner = useCallback((): Html5Qrcode => {
+    if (!scannerRef.current) {
+      scannerRef.current = new Html5Qrcode(QR_READER_ELEMENT_ID);
+    }
+    return scannerRef.current;
+  }, []);
+
+  const stopScanner = useCallback(async () => {
+    const pendingStart = startPromiseRef.current;
+    if (pendingStart) {
+      try {
+        await pendingStart;
+      } catch {
+        // Ignore failed start during stop or unmount cleanup.
+      }
+    }
+
+    const scanner = scannerRef.current;
+    if (scanner) {
+      try {
+        const state = scanner.getState?.();
+        if (
+          state === Html5QrcodeScannerState.SCANNING ||
+          state === Html5QrcodeScannerState.PAUSED
+        ) {
+          await scanner.stop();
+          scanner.clear();
+        }
+      } catch {
+        // Ignore benign stop/clear DOM or stream interruption errors.
+      }
+    }
+
+    startingRef.current = false;
+    isScanningRef.current = false;
+    if (mountedRef.current) {
+      setIsStarting(false);
+      setIsScanning(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    mountedRef.current = true;
+
+    let cancelled = false;
+    if (window.isSecureContext && typeof Html5Qrcode.getCameras === 'function') {
+      void Html5Qrcode.getCameras()
+        .then((devices) => {
+          if (cancelled || !Array.isArray(devices) || devices.length === 0) {
+            return;
+          }
+          const options = devices.map((device, idx) => ({
+            id: device.id,
+            label: device.label || `Camera ${idx + 1}`,
+          }));
+          setCameras(options);
+          setSelectedCameraId((prev) => prev || pickPreferredCameraId(options));
+        })
+        .catch(() => {
+          // Camera enumeration before permission prompt may fail; facingMode fallback still works.
+        });
+    }
+
+    return () => {
+      cancelled = true;
+      mountedRef.current = false;
+      void stopScanner();
+    };
+  }, [stopScanner]);
 
   useEffect(() => {
     const prevPaused = pausedRef.current;
@@ -61,9 +155,10 @@ export function QrScannerBox({ paused, onScan }: QrScannerBoxProps) {
     }
 
     try {
-      if (paused) {
+      const state = scanner.getState?.();
+      if (paused && state === Html5QrcodeScannerState.SCANNING) {
         scanner.pause(true);
-      } else {
+      } else if (!paused && state === Html5QrcodeScannerState.PAUSED) {
         scanner.resume();
       }
     } catch {
@@ -71,34 +166,11 @@ export function QrScannerBox({ paused, onScan }: QrScannerBoxProps) {
     }
   }, [paused]);
 
-  const stopScanner = async () => {
-    const scanner = scannerRef.current;
-    scannerRef.current = null;
-    const wasScanning = isScanningRef.current;
-    isScanningRef.current = false;
-    setIsScanning(false);
-
-    if (scanner && wasScanning) {
-      try {
-        await scanner.stop();
-      } catch {
-        // Ignore stop error if stream already closed.
-      }
-      try {
-        scanner.clear();
-      } catch {
-        // Ignore clear error in non-DOM test environments.
-      }
-    }
-  };
-
-  useEffect(() => {
-    return () => {
-      void stopScanner();
-    };
-  }, []);
-
   const handleStart = async () => {
+    if (startingRef.current || isScanningRef.current) {
+      return;
+    }
+
     setErrorMessage(null);
 
     if (!window.isSecureContext) {
@@ -108,33 +180,50 @@ export function QrScannerBox({ paused, onScan }: QrScannerBoxProps) {
       return;
     }
 
+    startingRef.current = true;
     setIsStarting(true);
-    try {
-      const scanner = new Html5Qrcode(elementId);
-      scannerRef.current = scanner;
 
-      await scanner.start(
-        { facingMode: 'environment' },
-        { fps: 10, qrbox: { width: 240, height: 240 } },
-        (decodedText) => {
-          if (!pausedRef.current) {
-            onScanRef.current(decodedText);
-          }
-        },
-        () => {
-          // Per-frame scan misses are expected until a QR code enters focus.
-        },
-      );
+    const scanner = getOrCreateScanner();
+    const cameraTarget: string | MediaTrackConstraints = selectedCameraId
+      ? selectedCameraId
+      : { facingMode: 'environment' };
+
+    const startPromise = scanner.start(
+      cameraTarget,
+      { fps: 10, qrbox: { width: 240, height: 240 } },
+      (decodedText) => {
+        if (!pausedRef.current) {
+          onScanRef.current(decodedText);
+        }
+      },
+      () => {
+        // Per-frame decode misses are expected until a QR code is visible.
+      },
+    );
+
+    startPromiseRef.current = startPromise;
+
+    try {
+      await startPromise;
+
+      if (!mountedRef.current) {
+        return;
+      }
 
       isScanningRef.current = true;
       setIsScanning(true);
     } catch (err) {
-      scannerRef.current = null;
       isScanningRef.current = false;
-      setIsScanning(false);
-      setErrorMessage(mapCameraErrorMessage(err));
+      if (mountedRef.current) {
+        setIsScanning(false);
+        setErrorMessage(mapCameraErrorMessage(err));
+      }
     } finally {
-      setIsStarting(false);
+      startPromiseRef.current = null;
+      startingRef.current = false;
+      if (mountedRef.current) {
+        setIsStarting(false);
+      }
     }
   };
 
@@ -148,27 +237,60 @@ export function QrScannerBox({ paused, onScan }: QrScannerBoxProps) {
           </p>
         </div>
 
-        {isScanning ? (
-          <button
-            type="button"
-            onClick={() => void stopScanner()}
-            className="inline-flex items-center gap-2 rounded-xl border border-rose-400/40 bg-rose-500/15 px-4 py-2 text-sm font-semibold text-rose-200 transition hover:bg-rose-500/25 focus:outline-none focus:ring-2 focus:ring-rose-400"
-          >
-            <CameraOff className="h-4 w-4" aria-hidden="true" />
-            <span>Stop scanner</span>
-          </button>
-        ) : (
-          <button
-            type="button"
-            disabled={isStarting}
-            onClick={() => void handleStart()}
-            className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-violet-500 via-fuchsia-500 to-cyan-500 px-4 py-2 text-sm font-semibold text-white shadow-[0_0_20px_rgba(139,92,246,0.35)] transition hover:brightness-110 focus:outline-none focus:ring-2 focus:ring-cyan-400 disabled:opacity-60"
-          >
-            <Camera className="h-4 w-4" aria-hidden="true" />
-            <span>{isStarting ? 'Starting...' : 'Start scanner'}</span>
-          </button>
-        )}
+        <div className="flex flex-wrap items-center gap-2">
+          {!isScanning && (
+            <button
+              type="button"
+              disabled={isStarting}
+              onClick={() => void handleStart()}
+              className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-violet-500 via-fuchsia-500 to-cyan-500 px-4 py-2 text-sm font-semibold text-white shadow-[0_0_20px_rgba(139,92,246,0.35)] transition hover:brightness-110 focus:outline-none focus:ring-2 focus:ring-cyan-400 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {isStarting ? (
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+              ) : (
+                <Camera className="h-4 w-4" aria-hidden="true" />
+              )}
+              <span>{isStarting ? 'Starting camera...' : 'Start scanner'}</span>
+            </button>
+          )}
+
+          {(isScanning || isStarting) && (
+            <button
+              type="button"
+              onClick={() => void stopScanner()}
+              className="inline-flex items-center gap-2 rounded-xl border border-rose-400/40 bg-rose-500/15 px-4 py-2 text-sm font-semibold text-rose-200 transition hover:bg-rose-500/25 focus:outline-none focus:ring-2 focus:ring-rose-400"
+            >
+              <CameraOff className="h-4 w-4" aria-hidden="true" />
+              <span>Stop scanner</span>
+            </button>
+          )}
+        </div>
       </div>
+
+      {cameras.length > 0 && (
+        <div className="mt-4">
+          <label
+            htmlFor="qr-camera-select"
+            className="mb-1.5 block text-xs font-semibold tracking-wide text-slate-300 uppercase"
+          >
+            Camera
+          </label>
+          <select
+            id="qr-camera-select"
+            aria-label="Select camera"
+            disabled={isScanning || isStarting}
+            value={selectedCameraId}
+            onChange={(e) => setSelectedCameraId(e.target.value)}
+            className="w-full rounded-xl border border-white/15 bg-slate-950/80 px-3 py-2 text-sm text-white focus:border-cyan-400 focus:outline-none focus:ring-2 focus:ring-cyan-400/40 disabled:opacity-60"
+          >
+            {cameras.map((cam) => (
+              <option key={cam.id} value={cam.id}>
+                {cam.label}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
 
       {errorMessage && (
         <div
@@ -179,20 +301,23 @@ export function QrScannerBox({ paused, onScan }: QrScannerBoxProps) {
         </div>
       )}
 
-      <div className="relative mt-4 overflow-hidden rounded-2xl border border-white/10 bg-[#05060c]">
+      <div className="relative mt-4 min-h-[240px] overflow-hidden rounded-2xl border border-white/10 bg-[#05060c]">
+        {/* html5-qrcode owns #qr-reader exclusively: always mounted, no React children. */}
         <div
-          id={elementId}
-          className={`min-h-[240px] w-full ${isScanning ? 'block' : 'flex items-center justify-center'}`}
-        >
-          {!isScanning && (
-            <div className="flex flex-col items-center px-4 py-12 text-center">
-              <Camera className="h-10 w-10 text-slate-600" aria-hidden="true" />
-              <p className="mt-3 text-sm text-slate-400">
-                Camera is stopped. Click &ldquo;Start scanner&rdquo; to scan QR tickets.
-              </p>
-            </div>
-          )}
-        </div>
+          id={QR_READER_ELEMENT_ID}
+          className={isScanning ? 'block min-h-[240px] w-full' : 'hidden'}
+        />
+
+        {!isScanning && (
+          <div className="flex min-h-[240px] flex-col items-center justify-center px-4 py-12 text-center">
+            <Camera className="h-10 w-10 text-slate-600" aria-hidden="true" />
+            <p className="mt-3 text-sm text-slate-400">
+              {isStarting
+                ? 'Initializing camera stream...'
+                : 'Camera is stopped. Click "Start scanner" to scan QR tickets.'}
+            </p>
+          </div>
+        )}
 
         {isScanning && paused && (
           <div className="absolute inset-0 flex flex-col items-center justify-center bg-slate-950/80 backdrop-blur-sm">
