@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
-import { AlertCircle, Plus, RefreshCw } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import { getApiErrorMessage } from '../api/client';
 import { eventsApi } from '../api/events.api';
 import { AddSeatsModal } from '../components/admin/AddSeatsModal';
+import { AdminErrorCard } from '../components/admin/AdminErrorCard';
 import { AdminEventsTable } from '../components/admin/AdminEventsTable';
 import { AdminSubNav } from '../components/admin/AdminSubNav';
 import { EventFormModal } from '../components/admin/EventFormModal';
@@ -150,22 +151,11 @@ export function AdminPage() {
           ))}
         </div>
       ) : errorMessage ? (
-        <section
-          role="alert"
-          className="flex flex-col items-center justify-center rounded-2xl border border-rose-500/30 bg-rose-500/10 px-6 py-12 text-center backdrop-blur-xl"
-        >
-          <AlertCircle className="h-10 w-10 text-rose-400" aria-hidden="true" />
-          <h2 className="mt-3 text-lg font-semibold text-white">Unable to load events</h2>
-          <p className="mt-1 text-sm text-rose-200">{errorMessage}</p>
-          <button
-            type="button"
-            onClick={() => void fetchEvents()}
-            className="mt-5 inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-rose-500 to-pink-600 px-4 py-2 text-sm font-semibold text-white hover:brightness-110 focus:outline-none focus:ring-2 focus:ring-rose-400"
-          >
-            <RefreshCw className="h-4 w-4" aria-hidden="true" />
-            <span>Try again</span>
-          </button>
-        </section>
+        <AdminErrorCard
+          title="Unable to load events"
+          message={errorMessage}
+          onRetry={() => void fetchEvents()}
+        />
       ) : events.length === 0 ? (
         <section className="rounded-2xl border border-dashed border-white/15 bg-white/[0.03] px-6 py-16 text-center backdrop-blur-xl">
           <p className="text-base font-semibold text-white">No events created yet</p>
