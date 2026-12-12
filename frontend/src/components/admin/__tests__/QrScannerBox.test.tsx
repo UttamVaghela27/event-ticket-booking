@@ -82,6 +82,8 @@ describe('QrScannerBox', () => {
 
     const qrDiv = container.querySelector('#qr-reader');
     expect(qrDiv).toBeInTheDocument();
+    expect(qrDiv).toHaveClass('min-h-[280px]', 'w-full');
+    expect(qrDiv).not.toHaveClass('hidden');
     expect(qrDiv?.children).toHaveLength(0);
 
     await user.click(screen.getByRole('button', { name: /start scanner/i }));
@@ -89,13 +91,15 @@ describe('QrScannerBox', () => {
     await waitFor(() => {
       expect(mockStart).toHaveBeenCalledWith(
         { facingMode: 'environment' },
-        expect.objectContaining({ fps: 10 }),
+        { fps: 10, qrbox: { width: 220, height: 220 } },
         expect.any(Function),
         expect.any(Function),
       );
     });
 
+    expect(screen.getByTestId('camera-status')).toHaveTextContent('Camera active');
     expect(container.querySelector('#qr-reader')).toBe(qrDiv);
+    expect(qrDiv).not.toHaveClass('hidden');
     expect(qrDiv?.children).toHaveLength(0);
     expect(screen.getByRole('button', { name: /stop scanner/i })).toBeInTheDocument();
 
@@ -142,6 +146,7 @@ describe('QrScannerBox', () => {
     fireEvent.click(startBtn);
 
     expect(await screen.findByRole('button', { name: /starting camera/i })).toBeDisabled();
+    expect(screen.getByTestId('camera-status')).toHaveTextContent('Camera starting...');
     expect(mockStart).toHaveBeenCalledTimes(1);
 
     await act(async () => {
@@ -230,11 +235,17 @@ describe('QrScannerBox', () => {
       value: true,
     });
 
+    const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+
     mockStart.mockRejectedValueOnce(
       Object.assign(new Error('Permission denied'), { name: 'NotAllowedError' }),
     );
     await user.click(screen.getByRole('button', { name: /start scanner/i }));
     expect(await screen.findByRole('alert')).toHaveTextContent(/permission/i);
+    expect(screen.getByTestId('camera-status')).toHaveTextContent('NotAllowedError: Permission denied');
+    expect(consoleSpy).toHaveBeenCalled();
+
+    consoleSpy.mockRestore();
 
     mockStart.mockRejectedValueOnce(
       Object.assign(new Error('Requested device not found'), { name: 'NotFoundError' }),
@@ -267,10 +278,44 @@ describe('QrScannerBox', () => {
     await waitFor(() => {
       expect(mockStart).toHaveBeenCalledWith(
         'front-cam',
-        expect.objectContaining({ fps: 10 }),
+        { fps: 10, qrbox: { width: 220, height: 220 } },
         expect.any(Function),
         expect.any(Function),
       );
     });
+  });
+
+  it('falls back to first available camera id on OverconstrainedError', async () => {
+    const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    mockGetCameras
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([{ id: 'fallback-cam-0', label: 'Integrated Webcam' }]);
+
+    mockStart
+      .mockRejectedValueOnce(
+        Object.assign(new Error('Constraint not satisfied'), { name: 'OverconstrainedError' }),
+      )
+      .mockImplementationOnce(async () => {
+        mockState = 2;
+        return null;
+      });
+
+    const user = userEvent.setup();
+    render(<QrScannerBox paused={false} onScan={vi.fn()} />);
+
+    await user.click(screen.getByRole('button', { name: /start scanner/i }));
+
+    await waitFor(() => {
+      expect(mockStart).toHaveBeenCalledTimes(2);
+    });
+    expect(mockStart).toHaveBeenNthCalledWith(
+      2,
+      'fallback-cam-0',
+      { fps: 10, qrbox: { width: 220, height: 220 } },
+      expect.any(Function),
+      expect.any(Function),
+    );
+    expect(screen.getByTestId('camera-status')).toHaveTextContent('Camera active');
+    consoleSpy.mockRestore();
   });
 });
