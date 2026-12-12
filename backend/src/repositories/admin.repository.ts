@@ -15,6 +15,10 @@ export interface IAdminRepository {
   getStats(): Promise<AdminDashboardStats>;
 }
 
+function roundCurrency(amount: number): number {
+  return Number(amount.toFixed(2));
+}
+
 /**
  * Prisma-backed repository for administrative reporting queries.
  */
@@ -48,7 +52,7 @@ export class PrismaAdminRepository implements IAdminRepository {
       confirmedBookings,
       cancelledBookings,
       ticketsSold: confirmedRow?._sum.tickets ?? 0,
-      revenue: confirmedRow?._sum.totalPrice ?? 0,
+      revenue: roundCurrency(confirmedRow?._sum.totalPrice ?? 0),
       checkedInCount,
     };
   }
