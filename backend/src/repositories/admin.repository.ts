@@ -21,6 +21,20 @@ export interface AdminUserListItem {
   totalSpent: number;
 }
 
+export interface AdminEventSummary {
+  id: number;
+  name: string;
+  eventCode: string;
+  venue: string;
+  dateTime: Date;
+}
+
+export interface AdminUserContact {
+  id: number;
+  name: string;
+  email: string;
+}
+
 export interface AdminBookingListItem {
   id: number;
   tickets: number;
@@ -28,18 +42,8 @@ export interface AdminBookingListItem {
   status: BookingStatus;
   bookedAt: Date;
   checkedInAt: Date | null;
-  user: {
-    id: number;
-    name: string;
-    email: string;
-  };
-  event: {
-    id: number;
-    name: string;
-    eventCode: string;
-    venue: string;
-    dateTime: Date;
-  };
+  user: AdminUserContact;
+  event: AdminEventSummary;
 }
 
 export interface AdminUserBookingItem {
@@ -49,13 +53,7 @@ export interface AdminUserBookingItem {
   status: BookingStatus;
   bookedAt: Date;
   checkedInAt: Date | null;
-  event: {
-    id: number;
-    name: string;
-    eventCode: string;
-    venue: string;
-    dateTime: Date;
-  };
+  event: AdminEventSummary;
 }
 
 export interface AdminUserDetailResult {
@@ -90,6 +88,16 @@ export interface IAdminRepository {
 
 function roundCurrency(amount: number): number {
   return Number(amount.toFixed(2));
+}
+
+function sumConfirmedSpend(
+  bookings: ReadonlyArray<{ status: BookingStatus; totalPrice: number }>,
+): number {
+  return roundCurrency(
+    bookings
+      .filter((booking) => booking.status === 'CONFIRMED')
+      .reduce((sum, booking) => sum + booking.totalPrice, 0),
+  );
 }
 
 function buildPaginatedResult<T>(
@@ -295,11 +303,7 @@ export class PrismaAdminRepository implements IAdminRepository {
       return null;
     }
 
-    const totalSpent = roundCurrency(
-      row.bookings
-        .filter((booking) => booking.status === 'CONFIRMED')
-        .reduce((sum, booking) => sum + booking.totalPrice, 0),
-    );
+    const totalSpent = sumConfirmedSpend(row.bookings);
 
     return {
       user: {
