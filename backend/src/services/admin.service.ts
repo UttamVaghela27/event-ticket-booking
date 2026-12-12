@@ -3,6 +3,7 @@ import { NotFoundError } from '../errors/AppError';
 import {
   AdminBookingListItem,
   AdminDashboardStats,
+  AdminEventAttendeesResult,
   AdminUserDetailResult,
   AdminUserListItem,
   IAdminRepository,
@@ -33,6 +34,14 @@ export class AdminService {
       throw new NotFoundError('User not found');
     }
     return detail;
+  }
+
+  async getEventAttendees(eventId: number): Promise<AdminEventAttendeesResult> {
+    const attendees = await this.adminRepository.getEventAttendees(eventId);
+    if (!attendees) {
+      throw new NotFoundError('Event not found');
+    }
+    return attendees;
   }
 
   async listBookings(params: {

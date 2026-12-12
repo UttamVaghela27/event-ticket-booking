@@ -61,6 +61,35 @@ export interface AdminUserDetailResult {
   bookings: AdminUserBookingItem[];
 }
 
+export interface AdminEventAttendeeItem {
+  bookingId: number;
+  userId: number;
+  name: string;
+  email: string;
+  tickets: number;
+  bookedAt: Date;
+  checkedInAt: Date | null;
+}
+
+export interface AdminEventAttendeesResult {
+  event: {
+    id: number;
+    eventCode: string;
+    name: string;
+    venue: string;
+    category: string;
+    dateTime: Date;
+    ticketPrice: number;
+    seatsAvailable: number;
+  };
+  summary: {
+    totalBookings: number;
+    ticketsSold: number;
+    checkedIn: number;
+  };
+  attendees: AdminEventAttendeeItem[];
+}
+
 export interface PaginatedResult<T> {
   data: T[];
   page: number;
@@ -77,6 +106,7 @@ export interface IAdminRepository {
     limit: number;
   }): Promise<PaginatedResult<AdminUserListItem>>;
   getUserDetail(userId: number): Promise<AdminUserDetailResult | null>;
+  getEventAttendees(eventId: number): Promise<AdminEventAttendeesResult | null>;
   listBookings(params: {
     eventId?: number;
     userId?: number;
@@ -316,6 +346,68 @@ export class PrismaAdminRepository implements IAdminRepository {
         totalSpent,
       },
       bookings: row.bookings,
+    };
+  }
+
+  async getEventAttendees(eventId: number): Promise<AdminEventAttendeesResult | null> {
+    const eventRow = await this.db.event.findUnique({
+      where: { id: eventId },
+      select: {
+        id: true,
+        eventCode: true,
+        name: true,
+        venue: true,
+        category: true,
+        dateTime: true,
+        ticketPrice: true,
+        seatsAvailable: true,
+        bookings: {
+          where: { status: 'CONFIRMED' },
+          orderBy: [{ bookedAt: 'desc' }, { id: 'desc' }],
+          select: {
+            id: true,
+            tickets: true,
+            bookedAt: true,
+            checkedInAt: true,
+            user: {
+              select: PUBLIC_USER_CONTACT_SELECT,
+            },
+          },
+        },
+      },
+    });
+
+    if (!eventRow) {
+      return null;
+    }
+
+    const attendees: AdminEventAttendeeItem[] = eventRow.bookings.map((booking) => ({
+      bookingId: booking.id,
+      userId: booking.user.id,
+      name: booking.user.name,
+      email: booking.user.email,
+      tickets: booking.tickets,
+      bookedAt: booking.bookedAt,
+      checkedInAt: booking.checkedInAt,
+    }));
+
+    return {
+      event: {
+        id: eventRow.id,
+        eventCode: eventRow.eventCode,
+        name: eventRow.name,
+        venue: eventRow.venue,
+        category: eventRow.category,
+        dateTime: eventRow.dateTime,
+        ticketPrice: eventRow.ticketPrice,
+        seatsAvailable: eventRow.seatsAvailable,
+      },
+      summary: {
+        totalBookings: attendees.length,
+        ticketsSold: attendees.reduce((sum, item) => sum + item.tickets, 0),
+        checkedIn: attendees.filter((item) => item.checkedInAt !== null).length,
+      },
+      attendees,
     };
   }
 }

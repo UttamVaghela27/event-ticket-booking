@@ -13,6 +13,7 @@ export function createAdminRouter(adminController: AdminController): Router {
   router.get('/users', adminController.listUsers);
   router.get('/users/:id', adminController.getUserDetail);
   router.get('/bookings', adminController.listBookings);
+  router.get('/events/:id/attendees', adminController.getEventAttendees);
 
   return router;
 }

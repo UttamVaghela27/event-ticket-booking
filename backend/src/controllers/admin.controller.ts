@@ -29,6 +29,12 @@ export class AdminController {
     res.status(200).json(detail);
   };
 
+  getEventAttendees = async (req: Request, res: Response): Promise<void> => {
+    const { id } = adminIdParamSchema.parse(req.params);
+    const result = await this.adminService.getEventAttendees(id);
+    res.status(200).json(result);
+  };
+
   listBookings = async (req: Request, res: Response): Promise<void> => {
     const query = adminBookingsQuerySchema.parse(req.query);
     const result = await this.adminService.listBookings(query);
