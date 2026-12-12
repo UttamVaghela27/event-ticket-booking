@@ -85,6 +85,20 @@ function buildPaginatedResult<T>(
   };
 }
 
+const PUBLIC_USER_CONTACT_SELECT = {
+  id: true,
+  name: true,
+  email: true,
+} as const;
+
+const PUBLIC_EVENT_SUMMARY_SELECT = {
+  id: true,
+  name: true,
+  eventCode: true,
+  venue: true,
+  dateTime: true,
+} as const;
+
 /**
  * Prisma-backed repository for administrative reporting queries.
  */
@@ -217,20 +231,10 @@ export class PrismaAdminRepository implements IAdminRepository {
           bookedAt: true,
           checkedInAt: true,
           user: {
-            select: {
-              id: true,
-              name: true,
-              email: true,
-            },
+            select: PUBLIC_USER_CONTACT_SELECT,
           },
           event: {
-            select: {
-              id: true,
-              name: true,
-              eventCode: true,
-              venue: true,
-              dateTime: true,
-            },
+            select: PUBLIC_EVENT_SUMMARY_SELECT,
           },
         },
       }),
