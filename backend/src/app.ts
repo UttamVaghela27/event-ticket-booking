@@ -5,6 +5,7 @@ import { BookingController } from './controllers/booking.controller';
 import { EventController } from './controllers/event.controller';
 import { HealthController } from './controllers/health.controller';
 import { TicketController } from './controllers/ticket.controller';
+import { corsMiddleware } from './middlewares/cors.middleware';
 import { errorHandler } from './middlewares/error.middleware';
 import { PrismaBookingRepository } from './repositories/booking.repository';
 import { PrismaEventRepository } from './repositories/event.repository';
@@ -33,6 +34,7 @@ export interface AppOptions {
  */
 export function createApp(options: AppOptions = {}): Express {
   const app = express();
+  app.use(corsMiddleware());
   app.use(express.json());
 
   const clock = options.clock ?? new SystemClock();
